@@ -1,6 +1,6 @@
 import {entryPath, normalizePath, underPrefix, readSession, issueSession, notFound, redirect, SESSION_COOKIE} from './_admin_gate.js';
 import {loadContent} from './_content.js';
-import {handleLogin} from './_auth.js';
+import {handleLogin, sameSite} from './_auth.js';
 
 // Administration invisible.
 // Sans cookie de session, /admin et /api/admin répondent exactement comme une page qui n'existe pas.
@@ -34,8 +34,7 @@ export async function onRequest(context) {
     if (!session || session.who !== 'admin-mfa') return notFound(request, env);
     if (path.toLowerCase().startsWith('/api/admin') && !['GET', 'HEAD'].includes(request.method)) {
       // Écritures : même origine uniquement + en-tête ajouté par la page d'admin.
-      const origin = request.headers.get('origin');
-      if (request.headers.get('x-admin') !== '1' || (origin && origin !== url.origin)) {
+      if (request.headers.get('x-admin') !== '1' || !sameSite(request)) {
         return new Response('Forbidden', {status: 403, headers: {'cache-control': 'no-store'}});
       }
     }

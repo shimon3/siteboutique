@@ -65,6 +65,14 @@ test('parcours complet : mot de passe → QR → code → session', async () => 
   assert.equal((await post(env, {step: 'code', code: next}, s3)).status, 302);
 });
 
+test('formulaire envoyé avec Origin: null (page no-referrer) accepté, autre site refusé', async () => {
+  const env = mkEnv();
+  const ok = await run(env, '/' + ENTRY, {method: 'POST', body: new URLSearchParams({step: 'password', email: 'info@shmueldigital.com', password: 'un-bon-mot-de-passe'}), headers: {origin: 'null', 'sec-fetch-site': 'same-origin'}});
+  assert.equal(ok.status, 200);
+  const bad = await run(env, '/' + ENTRY, {method: 'POST', body: new URLSearchParams({step: 'password'}), headers: {'sec-fetch-site': 'cross-site'}});
+  assert.equal(bad.status, 403);
+});
+
 test('le code ne marche pas sans passer par le mot de passe', async () => {
   const env = mkEnv();
   const r = await post(env, {step: 'code', code: '123456'});

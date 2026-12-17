@@ -185,6 +185,16 @@ async function loadTotp(env) {
   try { return {secret: await decrypt(env, v.secret), last: Number(v.last) || 0}; } catch { return null; }
 }
 
+// Requête venant de notre propre site ? (le navigateur envoie « Origin: null » quand la page est en no-referrer,
+// donc on se fie surtout à Sec-Fetch-Site ; une autre origine explicite est refusée.)
+export function sameSite(request) {
+  const site = request.headers.get('sec-fetch-site');
+  if (site && site !== 'same-origin' && site !== 'none') return false;
+  const origin = request.headers.get('origin');
+  if (origin && origin !== 'null' && origin !== new URL(request.url).origin) return false;
+  return true;
+}
+
 // ---------- point d'entrée ----------
 // onSuccess() doit renvoyer la réponse finale (cookie de session + redirection).
 export async function handleLogin(request, env, onSuccess) {
@@ -202,8 +212,7 @@ export async function handleLogin(request, env, onSuccess) {
     return loginForm('');
   }
   if (request.method !== 'POST') return new Response('Method not allowed', {status: 405});
-  const origin = request.headers.get('origin');
-  if (origin && origin !== new URL(request.url).origin) return new Response('Forbidden', {status: 403});
+  if (!sameSite(request)) return new Response('Forbidden', {status: 403});
 
   const form = await request.formData().catch(() => null);
   if (!form) return loginForm('');
