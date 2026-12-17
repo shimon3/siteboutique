@@ -24,9 +24,9 @@ async function samePassword(a, b) {
 const loginPage = (error) => new Response(`<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
 <title>כניסה</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f4f1ea;color:#1d1c1a;font:17px/1.5 system-ui,sans-serif}
-form{display:grid;gap:12px;width:min(320px,90vw)}input,button{font:inherit;padding:11px 12px;border:1px solid #1d1c1a;border-radius:4px}
+form{display:grid;gap:12px;width:min(320px,90vw)}label{display:grid;gap:6px}input{width:100%}input,button{font:inherit;padding:11px 12px;border:1px solid #1d1c1a;border-radius:4px}
 button{background:#1d1c1a;color:#fff;font-weight:700;cursor:pointer}.e{color:#a4262c;margin:0}</style></head>
-<body><form method="post"><label>סיסמה<br><input type="password" name="password" autocomplete="current-password" required autofocus></label>
+<body><form method="post"><label>סיסמה<input type="password" name="password" autocomplete="current-password" required autofocus></label>
 ${error ? '<p class="e">סיסמה שגויה</p>' : ''}<button>כניסה</button></form></body></html>`, {
   status: error ? 401 : 200,
   headers: {'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'no-referrer'}
