@@ -5,7 +5,7 @@ Site one-page en hébreu (RTL) pour présenter mes services locaux à Kiryat Mal
 - **Support IT complet** pour petites structures : dépannage, pare-feu, Wi-Fi, réseaux, systèmes et postes de travail, Microsoft 365, sauvegardes.
 - **Sites vitrines simples** pour commerces (pas de projets complexes).
 
-Site 100 % statique : HTML, CSS, JS. Pas de framework, pas de build, pas de backend. Le contact passe uniquement par WhatsApp.
+Site 100 % statique : HTML et CSS. Pas de framework, pas de build, pas de backend. Le contact passe uniquement par WhatsApp.
 
 ## Contenu du dossier
 
@@ -13,8 +13,7 @@ Site 100 % statique : HTML, CSS, JS. Pas de framework, pas de build, pas de back
 site-services/
   index.html      → toute la page (textes en hébreu)
   css/style.css   → mise en page et couleurs
-  js/main.js      → petit script (année du pied de page, bordure de l'en-tête)
-  images/         → favicon.svg
+  images/         → favicon.svg, captures des exemples (demo-barber.svg, demo-portfolio.svg), samuel.jpg (photo à ajouter)
   README.md       → ce fichier
 ```
 
@@ -26,7 +25,7 @@ site-services/
 
 Pour voir le rendu mobile : touche `F12` dans Chrome ou Edge, puis l'icône téléphone (ou `Ctrl+Shift+M`), et choisir une largeur de 360 px.
 
-Les polices (Heebo, Outfit) viennent de Google Fonts : sans connexion internet, le navigateur utilise une police système, le site reste lisible.
+Les polices (Frank Ruhl Libre pour les titres, Assistant pour le texte) viennent de Google Fonts : sans connexion internet, le navigateur utilise une police système, le site reste lisible.
 
 ## Modifier les textes
 
