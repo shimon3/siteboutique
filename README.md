@@ -132,3 +132,23 @@ Optionnel : brancher un nom de domaine dans le projet Pages → **Custom domains
 Le formulaire de la section « יצירת קשר » envoie les messages à info@shmueldigital.com via Web3Forms (gratuit, 250 envois/mois).
 Clé Web3Forms en place (compte Web3Forms lié à shmouel6@gmail.com ; destinataire à régler sur info@shmueldigital.com dans les réglages du formulaire).
 Tant que la clé n'est pas mise, le bouton « שליחה » ouvre l'application mail du visiteur avec le message déjà rempli, vers info@shmueldigital.com.
+
+## Administration (comme un petit WordPress)
+
+Une page d'administration permet de modifier tous les textes de la page d'accueil (titres, services, prix, contact…) et d'envoyer la photo, sans toucher au code.
+
+- **Elle est invisible** : `/admin/` et `/api/admin/` répondent comme une page qui n'existe pas tant qu'on n'a pas ouvert le lien secret.
+- **Entrée** : `https://shmueldigital.com/<ADMIN_ENTRY_PATH>`. Si `ADMIN_PASSWORD` est défini, ce lien demande d'abord le mot de passe. Il pose ensuite un cookie de 30 jours sur ce navigateur et ouvre `/admin/`.
+- **Stockage** : Cloudflare KV, liaison `CONTENT` (clé `content` pour les textes, clé `photo` pour l'image). Les textes du HTML servent de valeurs d'origine ; l'admin ne stocke que ce qui a été modifié (bouton « חזרה לטקסט המקורי » pour annuler).
+- Chaque élément modifiable porte un attribut `data-k` (ex. `intro.01`). Le middleware (`functions/_middleware.js`) remplace son texte à la volée.
+
+Réglages Cloudflare (projet Pages `pashut-mahshuv` → Settings) :
+
+| Nom | Type | Rôle |
+|---|---|---|
+| `CONTENT` | Liaison KV namespace | Stockage des textes et de la photo |
+| `ADMIN_ENTRY_PATH` | Secret | Chemin secret (24 à 128 caractères `A-Z a-z 0-9 _ -`) |
+| `ADMIN_COOKIE_SECRET` | Secret | Clé de signature du cookie (32 caractères min.) |
+| `ADMIN_PASSWORD` | Secret (conseillé) | Mot de passe demandé au lien secret |
+
+Sans `ADMIN_ENTRY_PATH` ou `ADMIN_COOKIE_SECRET`, l'admin est fermée pour tout le monde. Tests : `node --test tests/admin.test.mjs`.

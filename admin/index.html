@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>ניהול האתר</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@700&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--paper:#f4f1ea;--paper-2:#ebe6db;--ink:#1d1c1a;--muted:#5d5a54;--line:#d3ccbd;--accent:#1f4a7a;--warn:#a4262c}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.55 "Assistant",system-ui,sans-serif}
+  h1,h2{font-family:"Frank Ruhl Libre",serif;margin:0}
+  .bar{position:sticky;top:0;z-index:5;background:var(--ink);color:#f4f1ea}
+  .bar .in{max-width:900px;margin:0 auto;padding:12px 20px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  .bar h1{font-size:20px;margin-left:auto}
+  .bar a,.bar button{color:#f4f1ea;font:inherit;font-size:15px;background:none;border:0;cursor:pointer;text-decoration:underline;padding:0}
+  .bar .save{background:#f4f1ea;color:var(--ink);text-decoration:none;font-weight:700;padding:8px 16px;border-radius:4px}
+  .bar .save:disabled{opacity:.5;cursor:default}
+  .status{font-size:15px;color:#d8d3c8}
+  main{max-width:900px;margin:0 auto;padding:24px 20px 80px}
+  .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}
+  .tabs button{font:inherit;font-size:15px;padding:7px 14px;border:1px solid var(--ink);border-radius:4px;background:transparent;cursor:pointer}
+  .tabs button[aria-pressed=true]{background:var(--ink);color:#fff}
+  section{border-top:1px solid var(--line);padding:22px 0}
+  section h2{font-size:24px;margin-bottom:14px}
+  .field{margin-bottom:16px}
+  .field label{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--muted);margin-bottom:4px}
+  .field .tag{font-family:ui-monospace,monospace;font-size:12px}
+  .field.changed textarea{border-color:var(--accent);background:#fff}
+  .field.custom label::after{content:"שונה";color:var(--accent);font-weight:700}
+  textarea{width:100%;font:inherit;color:var(--ink);background:#fbfaf6;border:1px solid var(--line);border-radius:4px;padding:9px 11px;resize:vertical;min-height:44px}
+  textarea.big{font-family:"Frank Ruhl Libre",serif;font-size:20px;font-weight:700}
+  .reset{font:inherit;font-size:13px;color:var(--warn);background:none;border:0;cursor:pointer;padding:0;text-decoration:underline}
+  .photo{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap}
+  .photo .frame{width:180px;aspect-ratio:4/5;border:1px solid var(--line);background:var(--paper-2);display:grid;place-items:center;color:var(--muted);font-size:14px;overflow:hidden}
+  .photo img{width:100%;height:100%;object-fit:cover}
+  .btn{font:inherit;font-weight:700;padding:9px 16px;border:2px solid var(--ink);border-radius:4px;background:transparent;cursor:pointer}
+  .btn.dark{background:var(--ink);color:#fff}
+  .err{background:#fbe9e9;border:1px solid var(--warn);color:var(--warn);padding:12px 14px;border-radius:4px;margin-bottom:20px}
+  .hint{color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<div class="bar"><div class="in">
+  <h1>ניהול האתר</h1>
+  <span class="status" id="status"></span>
+  <button class="save" id="save" disabled>שמירה</button>
+  <a href="/" target="_blank" rel="noopener">לאתר</a>
+  <button id="logout">יציאה</button>
+</div></div>
+
+<main>
+  <div id="err" class="err" hidden></div>
+  <div class="tabs" id="tabs"></div>
+
+  <section id="sec-photo" data-sec="תמונה">
+    <h2>תמונה</h2>
+    <div class="photo">
+      <div class="frame" id="frame">אין תמונה</div>
+      <div>
+        <p class="hint">תמונה אמיתית שלך, לאורך (4:5). JPG, PNG או WebP, עד 3 MB.</p>
+        <input type="file" id="file" accept="image/jpeg,image/png,image/webp" hidden>
+        <button class="btn dark" id="pick">העלאת תמונה</button>
+        <button class="btn" id="delphoto" hidden>הסרת התמונה</button>
+      </div>
+    </div>
+  </section>
+  <div id="fields"></div>
+</main>
+
+<script>
+(function(){
+  var $ = function(s){return document.querySelector(s)};
+  var api = function(path, opts){
+    opts = opts || {};
+    opts.headers = Object.assign({'x-admin':'1'}, opts.headers || {});
+    opts.credentials = 'same-origin';
+    opts.cache = 'no-store';
+    return fetch(path, opts).then(function(r){
+      if (r.status === 404) { location.reload(); throw new Error('session'); }
+      return r;
+    });
+  };
+  var status = function(t){ $('#status').textContent = t || ''; };
+  var showErr = function(t){ var e=$('#err'); e.textContent=t; e.hidden=!t; };
+  var original = {}, custom = {}, inputs = {};
+
+  function dirty(){
+    var n = 0;
+    Object.keys(inputs).forEach(function(k){
+      var f = inputs[k], changed = f.value.trim() !== original[k];
+      f.closest('.field').classList.toggle('changed', changed);
+      if (changed) n++;
+    });
+    $('#save').disabled = n === 0;
+    status(n ? n + ' שינויים לא שמורים' : '');
+    return n;
+  }
+
+  function build(doc){
+    var groups = {}, order = [];
+    doc.querySelectorAll('main [data-k]').forEach(function(el){
+      var sec = el.getAttribute('data-sec') || 'אחר';
+      if (!groups[sec]) { groups[sec] = []; order.push(sec); }
+      groups[sec].push(el);
+    });
+    var box = $('#fields'), tabs = $('#tabs');
+    box.innerHTML = '';
+    ['תמונה'].concat(order).forEach(function(sec, i){
+      var b = document.createElement('button');
+      b.textContent = sec; b.type = 'button';
+      b.onclick = function(){ document.querySelector('[data-sec="'+sec+'"]').scrollIntoView({behavior:'smooth'}); };
+      tabs.appendChild(b);
+    });
+    order.forEach(function(sec){
+      var s = document.createElement('section');
+      s.setAttribute('data-sec', sec);
+      var h = document.createElement('h2'); h.textContent = sec; s.appendChild(h);
+      groups[sec].forEach(function(el){
+        var k = el.getAttribute('data-k'), tag = el.tagName.toLowerCase();
+        var text = el.textContent.replace(/\s+/g,' ').trim();
+        original[k] = text;
+        var f = document.createElement('div'); f.className = 'field' + (custom[k] ? ' custom' : '');
+        var l = document.createElement('label');
+        var kind = {h1:'כותרת ראשית',h2:'כותרת',h3:'כותרת משנה',dt:'שם',th:'שם',td:'ערך',dd:'תיאור',li:'שורה'}[tag] || 'טקסט';
+        l.innerHTML = '<span></span><span class="tag"></span>';
+        l.firstChild.textContent = kind; l.lastChild.textContent = k;
+        var t = document.createElement('textarea');
+        t.value = text; t.rows = text.length > 90 ? 3 : 1;
+        if (tag === 'h1' || tag === 'h2') t.className = 'big';
+        t.addEventListener('input', dirty);
+        inputs[k] = t;
+        f.appendChild(l); f.appendChild(t);
+        if (custom[k]) {
+          var r = document.createElement('button'); r.className = 'reset'; r.type = 'button';
+          r.textContent = 'חזרה לטקסט המקורי';
+          r.onclick = function(){ save(Object.defineProperty({}, k, {value:null, enumerable:true})); };
+          f.appendChild(r);
+        }
+        s.appendChild(f);
+      });
+      box.appendChild(s);
+    });
+  }
+
+  function load(){
+    status('טוען…');
+    return Promise.all([
+      api('/api/admin/content').then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); }),
+      fetch('/', {cache:'no-store', credentials:'same-origin'}).then(function(r){ return r.text(); })
+    ]).then(function(res){
+      if (!res[0].ok) {
+        showErr(res[0].j.error === 'kv_missing'
+          ? 'האחסון (KV בשם CONTENT) עוד לא מחובר לפרויקט ב‑Cloudflare. אפשר לצפות בטקסטים אבל לא לשמור.'
+          : 'שגיאה בטעינת הנתונים.');
+        custom = {};
+      } else { showErr(''); custom = res[0].j.texts || {}; }
+      inputs = {}; original = {};
+      $('#tabs').innerHTML = '';
+      build(new DOMParser().parseFromString(res[1], 'text/html'));
+      dirty();
+      loadPhoto();
+    }).catch(function(e){ if (e.message !== 'session') showErr('שגיאה בטעינה.'); });
+  }
+
+  function save(extra){
+    var texts = extra || {};
+    if (!extra) Object.keys(inputs).forEach(function(k){
+      var v = inputs[k].value.trim();
+      if (v !== original[k]) texts[k] = v;
+    });
+    var empty = Object.keys(texts).filter(function(k){ return texts[k] === ''; });
+    if (empty.length) { showErr('אי אפשר לשמור שדה ריק (' + empty.join(', ') + ').'); return; }
+    $('#save').disabled = true; status('שומר…');
+    api('/api/admin/content', {method:'PUT', headers:{'content-type':'application/json'}, body: JSON.stringify({texts:texts})})
+      .then(function(r){ if (!r.ok) throw new Error(); return load(); })
+      .then(function(){ status('נשמר. השינויים כבר באתר.'); })
+      .catch(function(e){ if (e.message !== 'session') { showErr('השמירה נכשלה.'); dirty(); } });
+  }
+
+  function loadPhoto(){
+    var img = new Image();
+    img.onload = function(){ var fr=$('#frame'); fr.innerHTML=''; fr.appendChild(img); $('#delphoto').hidden=false; };
+    img.onerror = function(){ $('#frame').textContent='אין תמונה'; $('#delphoto').hidden=true; };
+    img.src = '/media/photo?t=' + Date.now();
+  }
+
+  $('#save').onclick = function(){ save(); };
+  $('#pick').onclick = function(){ $('#file').click(); };
+  $('#file').onchange = function(){
+    var f = this.files[0]; this.value = '';
+    if (!f) return;
+    if (f.size > 3*1024*1024) { showErr('התמונה גדולה מ‑3 MB.'); return; }
+    status('מעלה תמונה…');
+    api('/api/admin/photo', {method:'PUT', headers:{'content-type':f.type}, body:f})
+      .then(function(r){ if (!r.ok) throw new Error(); status('התמונה עודכנה.'); showErr(''); loadPhoto(); })
+      .catch(function(e){ if (e.message !== 'session') showErr('העלאת התמונה נכשלה.'); });
+  };
+  $('#delphoto').onclick = function(){
+    if (!confirm('להסיר את התמונה מהאתר?')) return;
+    api('/api/admin/photo', {method:'DELETE'}).then(function(){ status('התמונה הוסרה.'); loadPhoto(); });
+  };
+  $('#logout').onclick = function(){
+    api('/api/admin/logout', {method:'POST'}).finally(function(){ location.href = '/'; });
+  };
+  window.addEventListener('beforeunload', function(e){ if (dirty()) { e.preventDefault(); e.returnValue=''; } });
+  load();
+})();
+</script>
+</body>
+</html>
