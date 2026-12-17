@@ -60,7 +60,7 @@ dd{margin:0;color:var(--muted)}
 .about ul{margin:0;padding:0 20px 0 0}
 .about li{margin-bottom:10px}
 
-.work{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+.work{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
 .work a.shot{display:block;border:1px solid var(--line);margin-bottom:12px}
 .work a.shot:hover{border-color:var(--ink)}
 .work h3{margin-bottom:6px}
