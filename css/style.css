@@ -105,3 +105,6 @@ footer{background:var(--ink);color:#9c978d;font-size:14px;padding:18px 0;border-
 .form-status{min-height:1.4em;margin:0;color:#f4f1ea}
 .contact .alt{margin-top:18px}
 @media (max-width:760px){.form .row{grid-template-columns:1fr}}
+
+.top-links{display:flex;gap:18px;align-items:center}
+@media (max-width:760px){.top-links .tel[dir=ltr]{display:none}}
