@@ -12,7 +12,7 @@ const SESSION_TTL = 7 * 24 * 3600; // une connexion complète (mot de passe + co
 // Fichiers du dépôt qui ne font pas partie du site.
 const PRIVATE = /^\/(tests|scripts|\.github)(\/|$)|\.(md|mjs|py|sql|ya?ml)$/i;
 
-export async function onRequest(context) {
+async function originalOnRequest(context) {
   const {request, env} = context;
   const url = new URL(request.url);
   const path = normalizePath(url.pathname);
@@ -78,3 +78,55 @@ export async function onRequest(context) {
 }
 
 export {SESSION_COOKIE};
+
+
+const SUIVI_HOST = "shmueldigital.com";
+const SUIVI_ID = "shmuel-digital";
+const SUIVI_PATH = new RegExp("^/(index\\.html|(?:about|services|contact|privacy|terms)(?:/|\\.html)?)?$",'i');
+const SUIVI_COOKIE = 'suivi_owner';
+const SUIVI_BOTS = /bot|crawl|spider|slurp|preview|monitor|uptime|curl|wget|python|httpclient|headless|lighthouse|pagespeed|facebookexternalhit|whatsapp|telegram|discord|embedly|semrush|ahrefs|suiviprojet/i;
+function suiviOwner(request) {
+  return (request.headers.get('Cookie') || '').split(';').some(s => s.trim() === SUIVI_COOKIE+'=1');
+}
+function suiviPage(owner, cookie, status = 200) {
+  const h = {'Content-Type':'text/html;charset=UTF-8','Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"};
+  if(cookie) h['Set-Cookie']=cookie;
+  return new Response('<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mes statistiques</title><style>body{font:16px system-ui;background:#f4f5f7;color:#20252e;max-width:520px;margin:10vh auto;padding:24px}main{background:white;padding:28px;border-radius:16px}button{font:inherit;padding:12px 16px;background:#265de2;color:white;border:0;border-radius:8px}a{color:#265de2}</style><main><h1>Mes statistiques</h1><p>'+ (owner?'Cet appareil est identifié comme personnel.':'Cet appareil est compté comme visiteur externe.')+'</p><p>Ce réglage concerne ce navigateur uniquement et ne donne aucun accès administrateur.</p><form method="post"><button type="submit" name="mode" value="'+(owner?'off':'on')+'">'+(owner?'Compter comme visiteur externe':'Identifier cet appareil comme personnel')+'</button></form><p><a href="/">Retour au site</a></p></main></html>', {status, headers:h});
+}
+async function suiviRoute(request, env, url) {
+  if (!env.SUIVI_TRAFFIC || !env.ADMIN_COOKIE_SECRET) return new Response('Statistiques indisponibles', {status:503,headers:{'Cache-Control':'no-store'}});
+  if (request.method === 'GET') return suiviPage(suiviOwner(request));
+  if (request.method !== 'POST' || request.headers.get('Origin') !== url.origin) return new Response('Forbidden',{status:403});
+  let mode; try {mode=(await request.formData()).get('mode');}catch{return new Response('Bad request',{status:400});}
+  if (mode!=='on' && mode!=='off') return new Response('Bad request',{status:400});
+  const owner=mode==='on';
+  return suiviPage(owner,SUIVI_COOKIE+'='+(owner?'1':'')+'; Max-Age='+(owner?31536000:0)+'; Domain='+SUIVI_HOST+'; Path=/; Secure; HttpOnly; SameSite=Lax');
+}
+async function suiviRecord(request, env) {
+  const ip=request.headers.get('cf-connecting-ip');
+  if(!ip || !env.ADMIN_COOKIE_SECRET || !env.SUIVI_TRAFFIC)return;
+  const day=new Date().toISOString().slice(0,10);
+  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(env.ADMIN_COOKIE_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  const sig=await crypto.subtle.sign('HMAC',key,new TextEncoder().encode('suivi-v1|'+SUIVI_ID+'|'+day+'|'+ip+'|'+request.headers.get('User-Agent')));
+  const visitor=Array.from(new Uint8Array(sig).slice(0,16),b=>b.toString(16).padStart(2,'0')).join('');
+  const kind=suiviOwner(request)?'owner':'external';
+  await env.SUIVI_TRAFFIC.prepare('INSERT INTO traffic_daily(site,day,kind,visitor,views) VALUES(?,?,?,?,1) ON CONFLICT(site,day,kind,visitor) DO UPDATE SET views=views+1').bind(SUIVI_ID,day,kind,visitor).run();
+}
+export async function onRequest(context) {
+  const {request,env}=context;
+  const url=new URL(request.url);
+  const publicHost=url.hostname===SUIVI_HOST || url.hostname==='www.'+SUIVI_HOST;
+  if (publicHost && url.pathname==='/suivi-proprietaire') return suiviRoute(request,env,url);
+  const response=await originalOnRequest(context);
+  try {
+    const ua=request.headers.get('User-Agent')||'';
+    if(publicHost && request.method==='GET' && response.status===200 &&
+      SUIVI_PATH.test(url.pathname) && (response.headers.get('Content-Type')||'').includes('text/html') &&
+      (request.headers.get('Accept')||'').includes('text/html') && ua.length>20 && !SUIVI_BOTS.test(ua) &&
+      !request.headers.get('sec-purpose') && !request.headers.get('purpose') &&
+      (!request.headers.get('sec-fetch-dest') || request.headers.get('sec-fetch-dest')==='document')) {
+        context.waitUntil(suiviRecord(request,env).catch(()=>{}));
+    }
+  } catch {}
+  return response;
+}
