@@ -138,7 +138,8 @@ Tant que la clé n'est pas mise, le bouton « שליחה » ouvre l'application 
 Une page d'administration permet de modifier tous les textes de la page d'accueil (titres, services, prix, contact…) et d'envoyer la photo, sans toucher au code.
 
 - **Elle est invisible** : `/admin/` et `/api/admin/` répondent comme une page qui n'existe pas tant qu'on n'a pas ouvert le lien secret.
-- **Entrée** : `https://shmueldigital.com/<ADMIN_ENTRY_PATH>`. Si `ADMIN_PASSWORD` est défini, ce lien demande d'abord le mot de passe. Il pose ensuite un cookie de 30 jours sur ce navigateur et ouvre `/admin/`.
+- **Entrée** : `https://shmueldigital.com/<ADMIN_ENTRY_PATH>`. Connexion en 3 facteurs : e-mail (`ADMIN_EMAIL`), mot de passe (`ADMIN_PASSWORD`), puis code à 6 chiffres d'une application d'authentification (TOTP). La première connexion affiche un QR code à scanner ; le secret TOTP est ensuite chiffré (AES-GCM) dans KV (clé `totp`). Session de 7 jours. 5 échecs depuis la même IP = blocage 15 min.
+- **Téléphone perdu** : supprimer la clé `totp` dans Workers KV → `shmueldigital-content`. La connexion suivante (mail + mot de passe) proposera un nouveau QR code.
 - **Stockage** : Cloudflare KV, liaison `CONTENT` (clé `content` pour les textes, clé `photo` pour l'image). Les textes du HTML servent de valeurs d'origine ; l'admin ne stocke que ce qui a été modifié (bouton « חזרה לטקסט המקורי » pour annuler).
 - Chaque élément modifiable porte un attribut `data-k` (ex. `intro.01`). Le middleware (`functions/_middleware.js`) remplace son texte à la volée.
 
@@ -149,6 +150,7 @@ Réglages Cloudflare (projet Pages `pashut-mahshuv` → Settings) :
 | `CONTENT` | Liaison KV namespace | Stockage des textes et de la photo |
 | `ADMIN_ENTRY_PATH` | Secret | Chemin secret (24 à 128 caractères `A-Z a-z 0-9 _ -`) |
 | `ADMIN_COOKIE_SECRET` | Secret | Clé de signature du cookie (32 caractères min.) |
-| `ADMIN_PASSWORD` | Secret (conseillé) | Mot de passe demandé au lien secret |
+| `ADMIN_EMAIL` | Texte | E-mail de connexion |
+| `ADMIN_PASSWORD` | Secret | Mot de passe |
 
-Sans `ADMIN_ENTRY_PATH` ou `ADMIN_COOKIE_SECRET`, l'admin est fermée pour tout le monde. Tests : `node --test tests/admin.test.mjs`.
+Sans `ADMIN_ENTRY_PATH` ou `ADMIN_COOKIE_SECRET`, l'admin est fermée pour tout le monde. Changer `ADMIN_COOKIE_SECRET` déconnecte tout le monde et oblige à rescanner le QR code. Tests : `node --test tests/admin.test.mjs`.
