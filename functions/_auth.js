@@ -118,14 +118,18 @@ async function readStep(request, env) {
 
 // ---------- limitation des essais ----------
 const ipOf = request => request.headers.get('cf-connecting-ip') || 'local';
-async function fails(env, request) {
-  if (!env.CONTENT) return 0;
-  return Number(await env.CONTENT.get('rl:' + ipOf(request))) || 0;
+// Valeur stockée : {"n": nombre d'échecs, "t": heure du dernier échec en ms}. Le blocage dure 15 min après le dernier échec.
+async function failState(env, request) {
+  if (!env.CONTENT) return {n: 0, t: 0};
+  const raw = await env.CONTENT.get('rl:' + ipOf(request));
+  if (!raw) return {n: 0, t: 0};
+  try { const v = JSON.parse(raw); if (typeof v === 'number') return {n: v, t: 0}; return {n: Number(v.n) || 0, t: Number(v.t) || 0}; }
+  catch { return {n: Number(raw) || 0, t: 0}; }
 }
 async function addFail(env, request) {
   if (!env.CONTENT) return;
-  const n = (await fails(env, request)) + 1;
-  await env.CONTENT.put('rl:' + ipOf(request), String(n), {expirationTtl: LOCK_SEC});
+  const {n} = await failState(env, request);
+  await env.CONTENT.put('rl:' + ipOf(request), JSON.stringify({n: n + 1, t: Date.now()}), {expirationTtl: LOCK_SEC});
 }
 async function clearFails(env, request) { if (env.CONTENT) await env.CONTENT.delete('rl:' + ipOf(request)); }
 
@@ -175,7 +179,15 @@ function enrollForm(secret, email, error, cookie) {
 ${error ? `<p class="e">${esc(error)}</p>` : ''}<button>אישור והפעלה</button></form>`, error ? 401 : 200, cookie);
 }
 
-const locked = () => page('נחסם זמנית', '<p class="e">יותר מדי ניסיונות. נסה שוב בעוד 15 דקות.</p>', 429);
+function locked(t) {
+  // t = heure du dernier échec ; 0 = inconnue (ancien format)
+  const until = t ? t + LOCK_SEC * 1000 : 0;
+  const left = until ? Math.max(1, Math.ceil((until - Date.now()) / 60000)) : 15;
+  const at = until ? new Date(until).toLocaleTimeString('he-IL', {hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem'}) : '';
+  const r = page('נחסם זמנית', `<p class="e">יותר מדי ניסיונות.</p><p>אפשר לנסות שוב ${until ? `בעוד <b>${left} דקות</b> (בשעה ${esc(at)})` : 'בעוד 15 דקות לכל היותר'}.</p><p class="h">כל ניסיון שגוי נוסף מאפס את הזמן.</p>`, 429);
+  r.headers.set('retry-after', String(until ? Math.ceil((until - Date.now()) / 1000) : LOCK_SEC));
+  return r;
+}
 const slow = () => new Promise(r => setTimeout(r, 700));
 
 async function loadTotp(env) {
@@ -203,7 +215,8 @@ export async function handleLogin(request, env, onSuccess) {
   if (!email || !password || !env.CONTENT) {
     return page('הניהול לא מוגדר', '<p class="e">חסרים ADMIN_EMAIL, ADMIN_PASSWORD או אחסון CONTENT.</p>', 503);
   }
-  if (await fails(env, request) >= MAX_FAILS) return locked();
+  const fs = await failState(env, request);
+  if (fs.n >= MAX_FAILS) return locked(fs.t);
 
   if (request.method === 'GET' || request.method === 'HEAD') {
     const st = await readStep(request, env);
