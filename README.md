@@ -130,5 +130,5 @@ Optionnel : brancher un nom de domaine dans le projet Pages → **Custom domains
 ## Formulaire de contact
 
 Le formulaire de la section « יצירת קשר » envoie les messages à info@shmueldigital.com via Web3Forms (gratuit, 250 envois/mois).
-Pour l'activer : créer une clé sur https://web3forms.com avec l'adresse info@shmueldigital.com, puis remplacer `REPLACE_ME` dans `index.html` par la clé reçue par mail (elle peut être publique).
+Clé Web3Forms en place (compte Web3Forms lié à shmouel6@gmail.com ; destinataire à régler sur info@shmueldigital.com dans les réglages du formulaire).
 Tant que la clé n'est pas mise, le bouton « שליחה » ouvre l'application mail du visiteur avec le message déjà rempli, vers info@shmueldigital.com.
