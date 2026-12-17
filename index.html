@@ -142,7 +142,22 @@
   <section id="contact" class="contact">
     <div class="wrap">
       <h2>יצירת קשר</h2>
-      <p>הכי מהיר: הודעה בוואטסאפ עם כמה מילים על מה צריך. אפשר גם לשלוח מייל.</p>
+      <p>הכי מהיר: הודעה בוואטסאפ עם כמה מילים על מה צריך. אפשר גם להשאיר פרטים כאן ואחזור אליכם.</p>
+      <form id="contact-form" class="form" action="https://api.web3forms.com/submit" method="POST">
+        <!-- מפתח Web3Forms (ציבורי, מותר שיופיע בקוד). כל עוד זה REPLACE_ME, הטופס פותח מייל רגיל. -->
+        <input type="hidden" name="access_key" value="REPLACE_ME">
+        <input type="hidden" name="subject" value="פנייה חדשה מהאתר shmueldigital.com">
+        <input type="hidden" name="from_name" value="shmueldigital.com">
+        <div class="row">
+          <label>שם<input type="text" name="name" required autocomplete="name"></label>
+          <label>טלפון<input type="tel" name="phone" required autocomplete="tel" dir="ltr"></label>
+        </div>
+        <label>מייל (לא חובה)<input type="email" name="email" autocomplete="email" dir="ltr"></label>
+        <label>במה אפשר לעזור<textarea name="message" rows="4" required></textarea></label>
+        <button type="submit" class="btn btn-wa">שליחה</button>
+        <p class="form-status" role="status" aria-live="polite"></p>
+      </form>
+      <p class="alt">או ישירות:</p>
       <div class="actions">
         <a class="btn btn-wa" href="https://wa.me/972587967455">
           <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.3.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg>
@@ -159,5 +174,29 @@
   <div class="wrap">© 2026 סמואל בנטוזה · קריית מלאכי · <a href="mailto:info@shmueldigital.com" style="color:inherit">info@shmueldigital.com</a></div>
 </footer>
 
+<script>
+(function(){
+  var f=document.getElementById('contact-form'); if(!f) return;
+  var st=f.querySelector('.form-status'), btn=f.querySelector('button');
+  f.addEventListener('submit',function(e){
+    e.preventDefault();
+    var d=new FormData(f);
+    if(d.get('access_key')==='REPLACE_ME'){
+      var body='שם: '+d.get('name')+'\nטלפון: '+d.get('phone')+'\nמייל: '+(d.get('email')||'')+'\n\n'+d.get('message');
+      location.href='mailto:info@shmueldigital.com?subject='+encodeURIComponent(d.get('subject'))+'&body='+encodeURIComponent(body);
+      return;
+    }
+    btn.disabled=true; st.textContent='שולח…';
+    fetch(f.action,{method:'POST',body:d,headers:{'Accept':'application/json'}})
+      .then(function(r){return r.json()})
+      .then(function(j){
+        if(j.success){f.reset(); st.textContent='תודה, ההודעה נשלחה. אחזור אליכם בהקדם.';}
+        else{st.textContent='משהו לא עבד. אפשר לשלוח וואטסאפ או מייל ל‑info@shmueldigital.com';}
+      })
+      .catch(function(){st.textContent='משהו לא עבד. אפשר לשלוח וואטסאפ או מייל ל‑info@shmueldigital.com';})
+      .finally(function(){btn.disabled=false;});
+  });
+})();
+</script>
 </body>
 </html>
