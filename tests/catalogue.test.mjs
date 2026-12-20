@@ -39,3 +39,11 @@ test('Leonid Studio is presented as a solution in preparation without an unverif
   assert.ok(section.includes('https://wa.me/'));
   assert.ok(!section.includes('leon-heder-cocher.pages.dev'));
 });
+
+test('Central Kosher is a verified design demo, clearly distinguished from a live shop',()=>{
+ const card=home.split('id="central-kosher"')[1].split('</article>')[0];
+ assert.ok(card.includes('https://mendygrocery.pages.dev/'));
+ assert.ok(card.includes('לא האתר הרשמי של החנות'));
+ assert.ok(card.includes('הזמנות ותשלומים אינם מתבצעים בהדגמה'));
+ assert.ok(card.includes('https://wa.me/'));
+});
