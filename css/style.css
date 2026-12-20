@@ -108,3 +108,115 @@ footer{background:var(--ink);color:#9c978d;font-size:14px;padding:18px 0;border-
 
 .top-links{display:flex;gap:18px;align-items:center}
 @media (max-width:760px){.top-links .tel[dir=ltr]{display:none}}
+
+/* ShmuelDigital: editorial catalogue, keeping the original paper and ink. */
+:root{
+  --paper:#f4f1ea;
+  --paper-2:#e8e2d6;
+  --ink:#1d1c1a;
+  --accent:#1f4a7a;
+  --line:#d3ccbd;
+  --product:#e5e5d9;
+}
+.wrap{max-width:1180px;padding-inline:32px}
+.top .wrap{min-height:76px;gap:22px}
+.name{font:800 25px/1.1 "Assistant",system-ui,sans-serif;letter-spacing:-1px;white-space:nowrap}
+.name span{color:#526453}
+.top nav{flex-wrap:wrap;column-gap:24px;row-gap:6px;align-items:center}
+.top nav a{font-weight:600}
+.top .tel{font-size:15px}
+.intro{padding:62px 0 58px}
+.intro .wrap{grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);gap:52px;align-items:center}
+.eyebrow{color:#526453;font-weight:700;font-size:16px;letter-spacing:.02em;margin-bottom:12px}
+.intro h1{font-size:clamp(42px,5vw,67px);line-height:1.05;letter-spacing:-.03em;max-width:12ch;margin-bottom:23px}
+.intro .lead{font-size:21px;line-height:1.55;max-width:30em}
+.intro .where{margin-top:24px}
+.plain-link{font-weight:700;text-decoration:none;color:var(--accent)}
+.plain-link:hover{text-decoration:underline}
+.featured{margin:0;background:var(--product);padding:20px;border:1px solid var(--line);min-width:0}
+.featured-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.featured-head div{display:grid;gap:0}
+.featured-head strong{font:800 28px/1.1 "Assistant",system-ui,sans-serif;text-align:right;letter-spacing:-.04em}
+.featured-head div span{font-size:15px;color:#5d5a54}
+.version{font-family:ui-monospace,monospace;font-size:13px;color:#5d5a54}
+.featured-image{display:block;overflow:hidden;border:1px solid #b8bdb0;background:white;box-shadow:0 7px 18px #312d1820}
+.featured-image img{width:100%;height:auto}
+.featured figcaption,.security-image figcaption{font-size:14px;color:var(--muted);margin-top:12px}
+.featured figcaption{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.featured figcaption a{text-decoration:none;font-weight:700}
+.software{background:#f8f5ef}
+.section-heading{display:flex;align-items:baseline;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.section-heading h2{font-size:36px;line-height:1.15}
+.section-heading p{color:var(--muted);margin-bottom:18px}
+.product{border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.78fr);gap:56px;align-items:center;padding:36px 0}
+.product-status{color:#526453;font-size:15px;font-weight:700;margin-bottom:8px}
+.product-name{font:800 clamp(30px,4vw,48px)/1.05 "Assistant",system-ui,sans-serif;letter-spacing:-.055em;text-align:right;margin-bottom:12px;overflow-wrap:anywhere}
+.product h4{font:700 23px/1.3 "Frank Ruhl Libre",serif;margin:0 0 10px}
+.product p:not(.product-status){max-width:38em}
+.product .btn{margin-top:8px}
+.product-note{font-size:15px;color:var(--muted);margin:12px 0 0}
+.product-rapido{grid-template-columns:1fr minmax(220px,.55fr)}
+.product-facts{border-inline-start:1px solid var(--line);padding-inline-start:36px}
+.product-facts dl{display:grid;grid-template-columns:auto 1fr;column-gap:24px;row-gap:10px;align-items:baseline}
+.product-facts dt{margin:0;font-size:16px}
+.product-facts dd{text-align:start}
+.security-image{margin:0;min-width:0}
+.security-image img{width:100%;height:auto;border:1px solid var(--line)}
+.next-products{border-top:1px solid var(--line);padding-top:24px}
+.next-products>h3{font-size:23px;margin-bottom:8px}
+.next-row{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:18px 0;border-bottom:1px solid var(--line)}
+.next-row h4{font-size:22px;line-height:1.2;text-align:right;margin:0;font-weight:700}
+.next-row p{margin:4px 0 0;color:var(--muted)}
+.next-row a{font-weight:700;flex-shrink:0;text-decoration:none}
+.next-row a:hover{text-decoration:underline}
+.about-person{display:flex;gap:18px;align-items:start}
+.about-person>div:last-child{flex:1}
+.about-person .photo{width:120px;flex:none}
+.about-person .photo.empty{display:none}
+.work{grid-template-columns:repeat(2,minmax(0,1fr));gap:38px}
+.work a.shot{background:var(--paper-2)}
+#contact .wrap{max-width:1180px}
+:focus-visible{outline:3px solid #1f4a7a;outline-offset:4px}
+.contact :focus-visible{outline-color:#b8cdea}
+@media(max-width:1000px){
+  .top .wrap{flex-wrap:wrap;gap:14px;justify-content:space-between;padding-block:14px}
+  .top nav{order:3;flex-basis:100%;border-top:1px solid var(--line);padding-top:11px}
+  .intro .wrap{gap:30px}
+  .intro h1{font-size:48px}
+}
+@media(max-width:760px){
+  .wrap{padding-inline:20px}
+  .top .wrap{display:flex;gap:10px;min-height:auto;align-items:center}
+  .top .name{font-size:24px}
+  .top nav{display:flex;gap:8px 16px;font-size:15px;flex-wrap:wrap}
+  .top nav a{padding-block:5px}
+  .top .top-links{display:none}
+  .intro{padding:34px 0}
+  .intro .wrap,.product,.work{grid-template-columns:1fr;gap:24px}
+  .intro h1{font-size:clamp(38px,10vw,52px);max-width:14ch}
+  .intro .lead{font-size:19px}
+  .intro .where{margin-top:18px}
+  .featured{padding:14px}
+  .section-heading{gap:0}
+  .section-heading h2{font-size:30px}
+  .product{padding:26px 0}
+  .product-facts{border-inline-start:0;border-top:1px solid var(--line);padding:16px 0 0}
+  .product-facts dl{grid-template-columns:auto 1fr}
+  .next-row{align-items:start;flex-direction:column;gap:6px}
+  .about-person .photo{width:100px;order:0}
+  .about-person{flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+.product-studio{grid-template-columns:minmax(0,1fr) minmax(220px,.55fr)}
+.studio-facts h4{font-size:21px;margin-bottom:14px}
+.studio-facts ul{list-style:none;padding:0;margin:0}
+.studio-facts li{padding:9px 0;border-bottom:1px solid var(--line);font-size:16px;color:var(--muted)}
+.studio-facts li:last-child{border-bottom:0}
+@media(max-width:760px){.product-studio{grid-template-columns:1fr}}
+
+/* E-commerce design example; no third-party images copied into the catalogue. */
+.work-kosher{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.55fr);align-items:center;gap:38px;padding-top:30px;border-top:1px solid var(--line)}
+.work-kosher h3{font-size:clamp(24px,3vw,32px);margin-bottom:12px}
+.work-kosher .product-note{font-size:15px;color:var(--muted)}
+@media(max-width:760px){.work-kosher{grid-template-columns:1fr;gap:24px}}

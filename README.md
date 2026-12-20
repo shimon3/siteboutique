@@ -154,3 +154,19 @@ Réglages Cloudflare (projet Pages `pashut-mahshuv` → Settings) :
 | `ADMIN_PASSWORD` | Secret | Mot de passe |
 
 Sans `ADMIN_ENTRY_PATH` ou `ADMIN_COOKIE_SECRET`, l'admin est fermée pour tout le monde. Changer `ADMIN_COOKIE_SECRET` déconnecte tout le monde et oblige à rescanner le QR code. Tests : `node --test tests/admin.test.mjs`.
+
+## Refonte catalogue ShmuelDigital
+
+La page d'accueil présente Rapido (version publiée et lien vers GitHub Releases), une offre de contrôle de sécurité par devis, ainsi que ServicePulse et IT Inventory comme outils en développement. Aucun paiement ou abonnement n'est activé.
+
+Les nouveaux textes du catalogue utilisent les clés CMS `software.01` à `software.09`. Les nouveaux titre et texte d'accueil utilisent `intro.04` à `intro.06` afin de ne pas être remplacés par les anciennes personnalisations de l'accueil. Les autres sections conservent leurs clés.
+
+Captures réelles tirées des dépôts publics :
+- `images/rapido-main.png` : [Rapido — docs/main.png](https://github.com/shimon3/rapido/blob/main/docs/main.png), sous [licence MIT](https://github.com/shimon3/rapido/blob/main/LICENSE), copyright © 2026 Samuel Tuil.
+- `images/security-demo.png` : [IT Security Assistant — docs/domain-audit.png](https://github.com/shimon3/it-security-assistant-v2/blob/master/docs/domain-audit.png), mode démonstration et données fictives.
+
+Vérification : `node --test tests/*.test.mjs`.
+
+Leonid Studio : ajout d'une fiche de présentation de la gestion des salles de sport et studios (source : [leoncosher](https://github.com/shimon3/leoncosher)). La fiche reste en préparation et redirige les demandes d'information vers WhatsApp. Aucun lien de démonstration non vérifié, aucune inscription et aucun paiement. Clés CMS : `software.10` à `software.13`.
+
+Exemple e-commerce : Central Kosher, issu du projet de démonstration privé `mendygrocery`. La présentation porte vers le site de démonstration vérifié (`mendygrocery.pages.dev`), explicitement distinct de la boutique officielle et sans commandes/paiements réels. Aucun logo ni visuel de produits tiers n’est recopié dans le catalogue. Clés CMS : `work.12` à `work.15`.
