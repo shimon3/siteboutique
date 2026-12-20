@@ -207,3 +207,10 @@ footer{background:var(--ink);color:#9c978d;font-size:14px;padding:18px 0;border-
   .about-person{flex-wrap:wrap}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+.product-studio{grid-template-columns:minmax(0,1fr) minmax(220px,.55fr)}
+.studio-facts h4{font-size:21px;margin-bottom:14px}
+.studio-facts ul{list-style:none;padding:0;margin:0}
+.studio-facts li{padding:9px 0;border-bottom:1px solid var(--line);font-size:16px;color:var(--muted)}
+.studio-facts li:last-child{border-bottom:0}
+@media(max-width:760px){.product-studio{grid-template-columns:1fr}}

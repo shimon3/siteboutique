@@ -166,3 +166,5 @@ Captures réelles tirées des dépôts publics :
 - `images/security-demo.png` : [IT Security Assistant — docs/domain-audit.png](https://github.com/shimon3/it-security-assistant-v2/blob/master/docs/domain-audit.png), mode démonstration et données fictives.
 
 Vérification : `node --test tests/*.test.mjs`.
+
+Leonid Studio : ajout d'une fiche de présentation de la gestion des salles de sport et studios (source : [leoncosher](https://github.com/shimon3/leoncosher)). La fiche reste en préparation et redirige les demandes d'information vers WhatsApp. Aucun lien de démonstration non vérifié, aucune inscription et aucun paiement. Clés CMS : `software.10` à `software.13`.

@@ -15,7 +15,7 @@ test('the catalogue copy has unique CMS-compatible keys',()=>{
   const keys=[...home.matchAll(/data-k="([^"]+)"/g)].map(m=>m[1]);
   assert.equal(keys.length,new Set(keys).size);
   for(const k of keys) assert.match(k,/^[a-z]+\.\d{2}$/);
-  assert.equal(keys.filter(k=>k.startsWith('software.')).length,9);
+  assert.equal(keys.filter(k=>k.startsWith('software.')).length,13);
 });
 test('real product screenshots, published Rapido release, honest status',()=>{
   for(const path of ['images/rapido-main.png','images/security-demo.png']){
@@ -29,4 +29,13 @@ test('existing contact and service prices remain available',()=>{
   assert.ok(home.includes('id="contact-form"'));
   for (const amount of ['150 ₪','400 ₪','1,500 ₪','2,500 ₪']) assert.ok(home.includes(amount));
   assert.ok(css.includes('.top nav{display:flex;gap:8px 16px'));
+});
+
+test('Leonid Studio is presented as a solution in preparation without an unverified sales or demo URL',()=>{
+  assert.ok(home.includes('id="leonid-studio"'));
+  const section=home.split('id="leonid-studio"')[1].split('</article>')[0];
+  assert.ok(section.includes('Leonid Studio'));
+  assert.ok(section.includes('עדיין לא זמין לרכישה'));
+  assert.ok(section.includes('https://wa.me/'));
+  assert.ok(!section.includes('leon-heder-cocher.pages.dev'));
 });
