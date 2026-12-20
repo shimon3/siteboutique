@@ -154,3 +154,15 @@ Réglages Cloudflare (projet Pages `pashut-mahshuv` → Settings) :
 | `ADMIN_PASSWORD` | Secret | Mot de passe |
 
 Sans `ADMIN_ENTRY_PATH` ou `ADMIN_COOKIE_SECRET`, l'admin est fermée pour tout le monde. Changer `ADMIN_COOKIE_SECRET` déconnecte tout le monde et oblige à rescanner le QR code. Tests : `node --test tests/admin.test.mjs`.
+
+## Refonte catalogue ShmuelDigital
+
+La page d'accueil présente Rapido (version publiée et lien vers GitHub Releases), une offre de contrôle de sécurité par devis, ainsi que ServicePulse et IT Inventory comme outils en développement. Aucun paiement ou abonnement n'est activé.
+
+Les nouveaux textes du catalogue utilisent les clés CMS `software.01` à `software.09`. Les nouveaux titre et texte d'accueil utilisent `intro.04` à `intro.06` afin de ne pas être remplacés par les anciennes personnalisations de l'accueil. Les autres sections conservent leurs clés.
+
+Captures réelles tirées des dépôts publics :
+- `images/rapido-main.png` : [Rapido — docs/main.png](https://github.com/shimon3/rapido/blob/main/docs/main.png), sous [licence MIT](https://github.com/shimon3/rapido/blob/main/LICENSE), copyright © 2026 Samuel Tuil.
+- `images/security-demo.png` : [IT Security Assistant — docs/domain-audit.png](https://github.com/shimon3/it-security-assistant-v2/blob/master/docs/domain-audit.png), mode démonstration et données fictives.
+
+Vérification : `node --test tests/*.test.mjs`.

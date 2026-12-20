@@ -1,0 +1,32 @@
+import {readFileSync,existsSync} from 'node:fs';
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+const home = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
+
+test('navigation anchors resolve and IDs are unique',()=>{
+  const ids=[...home.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]);
+  assert.equal(ids.length,new Set(ids).size);
+  for(const [,anchor] of home.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.includes(anchor),anchor);
+  assert.ok(ids.includes('software'));
+  assert.ok(ids.includes('contact-form'));
+});
+test('the catalogue copy has unique CMS-compatible keys',()=>{
+  const keys=[...home.matchAll(/data-k="([^"]+)"/g)].map(m=>m[1]);
+  assert.equal(keys.length,new Set(keys).size);
+  for(const k of keys) assert.match(k,/^[a-z]+\.\d{2}$/);
+  assert.equal(keys.filter(k=>k.startsWith('software.')).length,9);
+});
+test('real product screenshots, published Rapido release, honest status',()=>{
+  for(const path of ['images/rapido-main.png','images/security-demo.png']){
+    assert.ok(home.includes(path));
+    assert.ok(existsSync(new URL('../'+path,import.meta.url)));
+  }
+  assert.ok(home.includes('https://github.com/shimon3/rapido/releases/tag/v1.2.2'));
+  assert.ok(home.includes('הכלים האלה עדיין אינם זמינים לרכישה.'));
+});
+test('existing contact and service prices remain available',()=>{
+  assert.ok(home.includes('id="contact-form"'));
+  for (const amount of ['150 ₪','400 ₪','1,500 ₪','2,500 ₪']) assert.ok(home.includes(amount));
+  assert.ok(css.includes('.top nav{display:flex;gap:8px 16px'));
+});
