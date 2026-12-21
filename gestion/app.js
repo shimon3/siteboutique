@@ -1,5 +1,5 @@
 // CRM workspace. The server-side middleware MUST authorize all requests.
-// This UI never stores customer data in localStorage or embeds secrets.
+// Customer data remains in memory for the current view; no browser persistence or embedded secrets.
 const $=id=>document.getElementById(id);
 const state={clients:[],orders:[],tab:'clients'};
 const statuses={lead:'מתעניין',active:'פעיל',archived:'בארכיון',draft:'טיוטה',quoted:'הצעת מחיר',approved:'אושר',in_progress:'בטיפול',delivered:'נמסר',cancelled:'בוטל'};
