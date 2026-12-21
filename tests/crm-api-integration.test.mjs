@@ -63,6 +63,8 @@ test('CRM rejects non-admin session and cross-origin writes',async()=>{
  assert.equal(wrongRole.status,404);
  const crossSite=await handleCrmCollection(await request('POST','clients',payload,'admin-mfa',{origin:'https://other.example'}),e,'clients');
  assert.equal(crossSite.status,403);
+ const nullOrigin=await handleCrmCollection(await request('POST','clients',payload,'admin-mfa',{origin:'null'}),e,'clients');
+ assert.equal(nullOrigin.status,403);
  assert.equal(e.CRM_DB.clients.size,0);
 });
 test('CRM rejects missing CSRF header and malformed payload',async()=>{
