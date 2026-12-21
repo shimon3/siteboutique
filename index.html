@@ -41,7 +41,7 @@
 <p class="where" data-k="intro.03" data-sec="פתיחה">קריית מלאכי והסביבה. אתם מדברים איתי ישירות, בלי מוקד.</p>
 </div>
 <figure class="featured">
-<div class="featured-head"><div><strong dir="ltr" lang="en">Rapido</strong><span>מנהל הורדות ל-Windows</span></div><span class="version" dir="ltr">v1.2.2</span></div>
+<div class="featured-head"><div><strong dir="ltr" lang="en">Rapido</strong><span>מנהל הורדות ל-Windows</span></div><span class="version" dir="ltr" data-rapido-version data-prefix="v" title="גרסה אחרונה ידועה">v1.2.2</span></div>
 <a class="featured-image" href="#rapido"><img src="images/rapido-main.png" alt="צילום מסך של Rapido עם רשימת הורדות, תורים והתקדמות" width="2360" height="1040"/></a>
 <figcaption><span>צילום מסך מתוך התוכנה</span><a href="#rapido">פרטים והורדה <span aria-hidden="true">←</span></a></figcaption>
 </figure>
@@ -59,11 +59,11 @@
 <h3 class="product-name" lang="en" dir="ltr">Rapido</h3>
 <h4 data-k="software.03" data-sec="תוכנות">הורדות מסודרות, במקום אחד.</h4>
 <p data-k="software.04" data-sec="תוכנות">מנהל הורדות עם חיבורים מקבילים, השהיה והמשך הורדה, תזמון ושילוב בכרום. הממשק בצרפתית.</p>
-<a class="btn btn-wa" href="https://github.com/shimon3/rapido/releases/tag/v1.2.2" target="_blank" rel="noopener">להורדה ב-GitHub <span aria-hidden="true">←</span></a>
-<p class="product-note">גרסת התקנה או Portable. קובץ ההתקנה אינו חתום דיגיטלית.</p>
+<div class="actions"><a class="btn btn-wa" href="https://github.com/shimon3/rapido/releases/latest" target="_blank" rel="noopener">הורדת הגרסה היציבה ב-GitHub <span aria-hidden="true">←</span></a><a class="plain-link" href="https://github.com/shimon3/rapido/releases" target="_blank" rel="noopener">היסטוריית גרסאות <span aria-hidden="true">←</span></a></div>
+<p class="product-note">גרסת התקנה או Portable. קובץ ההתקנה של גרסה 1.2.2 אינו חתום דיגיטלית.</p>
 </div>
 <div class="product-facts">
-<dl><dt>גרסה</dt><dd dir="ltr">1.2.2</dd><dt>מערכת הפעלה</dt><dd dir="ltr">Windows 10 / 11</dd><dt>רישיון</dt><dd dir="ltr">MIT</dd></dl>
+<dl><dt id="rapido-version-label">גרסה אחרונה ידועה</dt><dd dir="ltr" data-rapido-version>1.2.2</dd><dt>מערכת הפעלה</dt><dd dir="ltr">Windows 10 / 11</dd><dt>רישיון</dt><dd dir="ltr">MIT</dd></dl>
 </div>
 </article>
 <article id="security" class="product product-security">
@@ -245,6 +245,19 @@
 <div class="wrap">© 2026 ShmuelDigital · שמואל בנטוזה · קריית מלאכי</div>
 </footer>
 <script>
+(function(){
+  // The release link works even if this read-only version check is unavailable.
+  fetch('/api/rapido-release', {headers:{'Accept':'application/json'}, credentials:'omit'})
+    .then(function(r){if(!r.ok) throw new Error('Version unavailable'); return r.json();})
+    .then(function(j){
+      if(!j || typeof j.version!=='string' || !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(j.version) || j.version.length>32) return;
+      document.querySelectorAll('[data-rapido-version]').forEach(function(el){
+        el.textContent=(el.dataset.prefix||'')+j.version;
+        el.title='גרסה יציבה עדכנית';
+      });
+      document.getElementById('rapido-version-label').textContent='גרסה יציבה';
+    }).catch(function(){ /* retain the visibly labelled last-known version */ });
+})();
 (function(){
   var f=document.getElementById('contact-form'); if(!f) return;
   var st=f.querySelector('.form-status'), btn=f.querySelector('button');

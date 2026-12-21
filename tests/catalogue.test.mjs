@@ -17,12 +17,19 @@ test('the catalogue copy has unique CMS-compatible keys',()=>{
   for(const k of keys) assert.match(k,/^[a-z]+\.\d{2}$/);
   assert.equal(keys.filter(k=>k.startsWith('software.')).length,13);
 });
-test('real product screenshots, published Rapido release, honest status',()=>{
+test('real product screenshots remain referenced and present',()=>{
   for(const path of ['images/rapido-main.png','images/security-demo.png']){
     assert.ok(home.includes(path));
     assert.ok(existsSync(new URL('../'+path,import.meta.url)));
   }
-  assert.ok(home.includes('https://github.com/shimon3/rapido/releases/tag/v1.2.2'));
+});
+test('Rapido stable version and honest status',()=>{
+  assert.ok(home.includes('https://github.com/shimon3/rapido/releases/latest'));
+  assert.ok(home.includes('https://github.com/shimon3/rapido/releases"'));
+  assert.equal((home.match(/data-rapido-version(?:[ >])/g)||[]).length,2);
+  assert.ok(home.includes('גרסה אחרונה ידועה'));
+  assert.ok(home.includes('גרסה 1.2.2 אינו חתום דיגיטלית'));
+  assert.ok(!home.includes('https://github.com/shimon3/rapido/releases/tag/v1.2.2'));
   assert.ok(home.includes('הכלים האלה עדיין אינם זמינים לרכישה.'));
 });
 test('existing contact and service prices remain available',()=>{
