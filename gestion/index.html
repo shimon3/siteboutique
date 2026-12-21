@@ -25,6 +25,11 @@
   <p>השעות לפי שעון ישראל. לא נשלחות תזכורות או הזמנות.</p>
   <div id="appointments-notice" role="status" aria-live="polite"></div>
   <div class="table-wrap"><table><thead><tr><th>לקוח</th><th>תאריך</th><th>שעה</th></tr></thead><tbody id="appointments-body"></tbody></table></div>
+  <details id="appointments-history">
+   <summary>היסטוריית ביטולים <span id="appointments-history-count"></span></summary>
+   <p id="appointments-history-notice"></p>
+   <div class="table-wrap"><table><thead><tr><th>לקוח</th><th>תאריך</th><th>שעה</th></tr></thead><tbody id="appointments-history-body"></tbody></table></div>
+  </details>
  </section>
  <dialog id="editor"><form id="editor-form"><h2 id="editor-title"></h2><div id="editor-fields"></div><p id="editor-error" class="editor-error" role="alert"></p><div class="actions"><button type="button" id="cancel">ביטול</button><button class="primary" type="submit">שמירה</button></div></form></dialog>
 </main>

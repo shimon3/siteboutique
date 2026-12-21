@@ -35,3 +35,5 @@ Before deployment: verify environment isolation, migration rollback/backups, adm
 ## Appointments in the isolated Preview
 
 Apply `migrations/0002_crm_appointments.sql` after 0001 only to the verified Preview CRM database. It creates a separate table; existing client and order records are not modified. The CRM uses calendar dates and wall-clock times in Israel (Asia/Jerusalem), as entered. No invitations, reminders or calendar integrations are triggered. In the Hebrew Preview workspace, select פגישות, create an appointment for a synthetic client and confirm the date and time still appear after reloading.
+
+Apply `0003_crm_appointment_cancellations.sql` once to the same isolated database before testing cancellation. An existing appointment stays active until explicitly cancelled. Cancellation does not delete it or send a message. Confirm the same entry moves into היסטוריית ביטולים and cannot be rescheduled after cancellation.

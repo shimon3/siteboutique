@@ -74,3 +74,11 @@ export function validateAppointmentReschedule(input) {
  const slot=validateAppointmentSlot(local_date,local_time);
  return slot.ok ? {ok:true,value:{id,...slot.value}} : slot;
 }
+
+export function validateAppointmentCancellation(input) {
+ if (!input || typeof input!=='object' || Array.isArray(input) || Object.keys(input).length!==2 ||
+     !Object.hasOwn(input,'id') || !Object.hasOwn(input,'status') || input.status!=='cancelled')
+  return {ok:false,error:'invalid_body'};
+ if (typeof input.id!=='string' || !uuid.test(input.id)) return {ok:false,error:'invalid_appointment_id'};
+ return {ok:true,value:{id:input.id}};
+}

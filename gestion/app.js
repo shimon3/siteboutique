@@ -1,7 +1,7 @@
 // CRM workspace. The server-side middleware MUST authorize all requests.
 // Customer data remains in memory for the current view; no browser persistence or embedded secrets.
 const $=id=>document.getElementById(id);
-const state={clients:[],orders:[],appointments:[],tab:'clients'};
+const state={clients:[],orders:[],appointments:[],cancelled:[],tab:'clients'};
 const statuses={lead:'מתעניין',active:'פעיל',archived:'בארכיון',draft:'טיוטה',quoted:'הצעת מחיר',approved:'אושר',in_progress:'בטיפול',delivered:'נמסר',cancelled:'בוטל'};
 const orderStatuses=['draft','quoted','approved','in_progress','delivered','cancelled'];
 function notice(message,error=false){$('notice').textContent=message;$('notice').classList.toggle('error',error);}
@@ -19,24 +19,38 @@ function renderOrders(){
  if(!state.orders.length){const tr=document.createElement('tr');const td=document.createElement('td');td.colSpan=4;td.textContent='אין הזמנות להצגה';tr.append(td);body.append(tr);}
 }
 function renderAppointments(){
- const body=$('appointments-body');body.replaceChildren();
- for(const a of state.appointments){
-  const tr=document.createElement('tr');cell(tr,a.client_name);
-  const date=cell(tr,a.local_date.split('-').reverse().join('/'));date.dir='ltr';
-  const time=cell(tr,a.local_time);time.dir='ltr';
-  const edit=document.createElement('button');edit.type='button';edit.className='status-edit';edit.dir='rtl';
-  edit.textContent='שינוי מועד';edit.setAttribute('aria-label',edit.textContent+': '+a.client_name+' '+a.local_date+' '+a.local_time);
-  edit.addEventListener('click',()=>openAppointmentEditor(a));time.append(edit);body.append(tr);
+ for(const [target,rows,isHistory] of [
+  ['appointments-body',state.appointments,false],['appointments-history-body',state.cancelled,true]
+ ]){
+  const body=$(target);body.replaceChildren();
+  for(const a of rows){
+   const tr=document.createElement('tr'),client=cell(tr,a.client_name);
+   if(isHistory){
+    const badge=document.createElement('span');badge.className='appointment-cancelled';badge.textContent='בוטלה';client.append(badge);
+   }else{
+    const actions=document.createElement('div');actions.className='appointment-actions';
+    for(const [label,open] of [['שינוי מועד',openAppointmentEditor],['ביטול פגישה',openAppointmentCancellation]]){
+     const button=document.createElement('button');button.type='button';button.className='status-edit';
+     button.textContent=label;button.setAttribute('aria-label',label+': '+a.client_name+' '+a.local_date+' '+a.local_time);
+     button.addEventListener('click',()=>open(a));actions.append(button);
+    }
+    client.append(actions);
+   }
+   const date=cell(tr,a.local_date.split('-').reverse().join('/'));date.dir='ltr';
+   const time=cell(tr,a.local_time);time.dir='ltr';body.append(tr);
+  }
  }
+ $('appointments-history-count').textContent=state.cancelled.length?'('+state.cancelled.length+(state.cancelled.length===50?'+':'')+')':'';
+ $('appointments-history-notice').textContent=state.cancelled.length?'':'אין ביטולים להצגה';
 }
 async function refreshAppointments(){
  const button=$('new-appointment'), line=$('appointments-notice');
  button.disabled=true;line.textContent='טוען פגישות…';
  try{
-  const {items}=await api('appointments');state.appointments=items;renderAppointments();
+  const {items,cancelled}=await api('appointments');state.appointments=items;state.cancelled=cancelled;renderAppointments();
   line.textContent=items.length===50?'מוצגות עד 50 פגישות':items.length?'':'אין פגישות להצגה';
   button.disabled=false;
- }catch(e){state.appointments=[];renderAppointments();line.textContent=e.message;}
+ }catch(e){state.appointments=[];state.cancelled=[];renderAppointments();line.textContent=e.message;}
 }
 async function api(entity,method='GET',data){
  const res=await fetch('/api/crm/'+entity,{method,credentials:'same-origin',headers:{'accept':'application/json',...(data?{'content-type':'application/json','x-crm':'1'}:{})},...(data?{body:JSON.stringify(data)}:{})});
@@ -57,7 +71,12 @@ function longField(label,name){
 function select(label,name,options){
  const wrap=document.createElement('label');wrap.textContent=label;const input=document.createElement('select');input.name=name;for(const [value,title] of options){const opt=document.createElement('option');opt.value=value;opt.textContent=title;input.append(opt);}wrap.append(input);return wrap;
 }
+function editorLabels(submit='שמירה',close='ביטול'){
+ $('editor-form').querySelector('[type=submit]').textContent=submit;
+ $('cancel').textContent=close;
+}
 function openStatusEditor(order){
+ editorLabels();
  const form=$('editor-form');
  $('editor-title').textContent='שינוי סטטוס: '+order.title;
  form.dataset.entity='order-status';
@@ -68,7 +87,20 @@ function openStatusEditor(order){
  $('editor-fields').replaceChildren(field);
  $('editor').showModal();
 }
+function openAppointmentCancellation(appointment){
+ const form=$('editor-form');
+ $('editor-title').textContent='לבטל את הפגישה?';
+ $('editor-error').textContent='';
+ form.dataset.entity='appointment-cancel';
+ form.dataset.appointmentId=appointment.id;
+ const summary=document.createElement('p');
+ summary.textContent=appointment.client_name+' · '+appointment.local_date.split('-').reverse().join('/')+' · '+appointment.local_time+'. הפגישה תישאר בהיסטוריה ולא יישלחו הודעות.';
+ $('editor-fields').replaceChildren(summary);
+ editorLabels('ביטול הפגישה','חזרה');
+ $('editor').showModal();
+}
 function openAppointmentEditor(appointment){
+ editorLabels();
  const form=$('editor-form');
  $('editor-title').textContent='שינוי מועד: '+appointment.client_name;
  $('editor-error').textContent='';
@@ -82,6 +114,7 @@ function openAppointmentEditor(appointment){
  $('editor').showModal();
 }
 function openEditor(entity){
+ editorLabels();
  $('editor-error').textContent='';
  delete $('editor-form').dataset.orderId;
  if(!state.clients.length&&(entity==='orders'||entity==='appointments')){notice('יש ליצור לקוח קודם',true);return;}
@@ -112,7 +145,7 @@ $('editor-form').addEventListener('submit',async event=>{
  event.preventDefault();const form=event.currentTarget;const entity=form.dataset.entity;const data=Object.fromEntries(new FormData(form));$('editor-error').textContent='';
  if(entity==='orders'){const amount=Number(data.amount_ils);if(!Number.isFinite(amount)||amount<0||!Number.isSafeInteger(Math.round(amount*100))||Math.abs(amount*100-Math.round(amount*100))>1e-6){notice('סכום לא תקין',true);return;}data.amount_agorot=Math.round(amount*100);delete data.amount_ils;}
  const submit=form.querySelector('[type=submit]');submit.disabled=true;
- try{if(entity==='order-status')await api('orders','PATCH',{id:form.dataset.orderId,status:data.status});else if(entity==='appointment-reschedule')await api('appointments','PATCH',{id:form.dataset.appointmentId,local_date:data.local_date,local_time:data.local_time});else await api(entity,'POST',data);$('editor').close();form.reset();if(entity==='appointments'||entity==='appointment-reschedule')await refreshAppointments();else await refresh();}
+ try{if(entity==='order-status')await api('orders','PATCH',{id:form.dataset.orderId,status:data.status});else if(entity==='appointment-reschedule')await api('appointments','PATCH',{id:form.dataset.appointmentId,local_date:data.local_date,local_time:data.local_time});else if(entity==='appointment-cancel')await api('appointments','PATCH',{id:form.dataset.appointmentId,status:'cancelled'});else await api(entity,'POST',data);$('editor').close();form.reset();if(entity==='appointments'||entity==='appointment-reschedule'||entity==='appointment-cancel')await refreshAppointments();else await refresh();}
  catch(e){$('editor-error').textContent=e.message;}
  finally{submit.disabled=false;}
 });

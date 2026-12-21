@@ -2,3 +2,5 @@
 .status-edit{display:block;margin-top:.45rem;padding:.45rem .65rem;border:1px solid #9cb7d9;border-radius:7px;background:#f3f8ff;color:#164e8d;font:inherit;cursor:pointer;min-height:40px}.editor-error{color:#9a2921;margin:.6rem 0 0}.editor-error:empty{display:none}
 #appointments-notice:not(:empty){margin:.75rem 0;color:#4f6177}.primary:disabled{opacity:.6;cursor:default}
 @media(max-width:650px){.tabs{gap:.25rem}.tabs button{flex:1;min-width:0;padding-inline:.45rem}}
+
+#appointments-history{margin-top:1rem}#appointments-history summary{cursor:pointer;padding:.7rem 0;font-weight:700}.appointment-actions{display:flex;flex-wrap:wrap;gap:.3rem}.appointment-actions .status-edit{white-space:normal;margin-top:.3rem}.appointment-cancelled{display:block;color:#8a3434;font-size:.9rem}#appointments-panel td:first-child{white-space:normal;overflow-wrap:anywhere}

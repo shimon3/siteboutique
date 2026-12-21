@@ -24,6 +24,7 @@ test('appointment API secures writes and persists across a fresh SQLite connecti
   for(const file of ['0001_crm.sql','0002_crm_appointments.sql','0002_crm_appointments.sql']){
    db.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
   }
+  db.exec(readFileSync(new URL('../migrations/0003_crm_appointment_cancellations.sql',import.meta.url),'utf8'));
   db.prepare('INSERT INTO crm_clients(id,display_name) VALUES(?,?)').run(id,'לקוח בדיקה');
   const env={ADMIN_COOKIE_SECRET:secret,CRM_DB:{prepare(sql){
    return {bind(...args){const stmt=db.prepare(sql);return {run:()=>stmt.run(...args),first:()=>stmt.get(...args),all:()=>({results:stmt.all(...args)})};}};
@@ -61,6 +62,24 @@ test('appointment API secures writes and persists across a fresh SQLite connecti
   db.close();db=new DatabaseSync(path);
   assert.deepEqual((await (await call('GET')).json()).items,[{...moved,client_id:id,client_name:'לקוח בדיקה'}]);
   assert.deepEqual(db.prepare('SELECT client_id,created_at FROM crm_appointments WHERE id=?').get(saved.id),original);
+  const cancellation={id:saved.id,status:'cancelled'};
+  assert.equal((await call('PATCH',cancellation,{cookie:''})).status,404);
+  assert.equal((await call('PATCH',cancellation,{origin:'https://other.example'})).status,403);
+  assert.equal((await call('PATCH',cancellation,{'x-crm':'0'})).status,403);
+  assert.equal((await call('PATCH',{...cancellation,local_time:'10:00'})).status,400);
+  assert.equal((await call('PATCH',{...cancellation,status:'active'})).status,400);
+  assert.equal((await call('PATCH',{...cancellation,id:'22222222-2222-4222-8222-222222222222'})).status,404);
+  assert.equal((await call('PATCH',cancellation)).status,200);
+  const stamp=db.prepare('SELECT cancelled_at FROM crm_appointments WHERE id=?').get(saved.id).cancelled_at;
+  assert.ok(stamp);
+  assert.equal((await call('PATCH',cancellation)).status,200);
+  assert.equal(db.prepare('SELECT cancelled_at FROM crm_appointments WHERE id=?').get(saved.id).cancelled_at,stamp);
+  assert.equal((await call('PATCH',moved)).status,404);
+  db.close();db=new DatabaseSync(path);
+  const after=await (await call('GET')).json();
+  assert.deepEqual(after.items,[]);
+  assert.deepEqual(after.cancelled,[{...moved,client_id:id,client_name:'לקוח בדיקה'}]);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM crm_appointments').get().n,1);
   assert.throws(()=>db.prepare('DELETE FROM crm_clients WHERE id=?').run(id),/FOREIGN KEY/);
  }finally{db.close();rmSync(dir,{force:true,recursive:true});}
 });

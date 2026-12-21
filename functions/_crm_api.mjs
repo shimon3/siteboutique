@@ -1,4 +1,4 @@
-import {validateClient, validateOrder, validateOrderStatus, validateAppointment, validateAppointmentReschedule} from './_crm_validation.mjs';
+import {validateClient, validateOrder, validateOrderStatus, validateAppointment, validateAppointmentReschedule, validateAppointmentCancellation} from './_crm_validation.mjs';
 
 const json = (body,status=200)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
 const validWriteOrigin = request => request.headers.get('origin') === new URL(request.url).origin;
@@ -16,10 +16,16 @@ export async function handleCrmCollection(request,env,entity) {
  try {
   if (request.method==='GET') {
    const limit=50;
+   if(entity==='appointments'){
+    const sql='SELECT a.id,a.client_id,c.display_name AS client_name,a.local_date,a.local_time FROM crm_appointments a JOIN crm_clients c ON c.id=a.client_id';
+    const [active,history]=await Promise.all([
+     env.CRM_DB.prepare(sql+' WHERE a.cancelled_at IS NULL ORDER BY a.local_date DESC,a.local_time,a.id LIMIT ?').bind(limit).all(),
+     env.CRM_DB.prepare(sql+' WHERE a.cancelled_at IS NOT NULL ORDER BY a.cancelled_at DESC,a.id LIMIT ?').bind(limit).all()
+    ]);
+    return json({items:active.results??[],cancelled:history.results??[]});
+   }
    const query=entity==='clients'
     ? 'SELECT id,display_name,email,phone,company,status,created_at,updated_at FROM crm_clients ORDER BY created_at DESC,id DESC LIMIT ?'
-    : entity==='appointments'
-    ? "SELECT a.id,a.client_id,c.display_name AS client_name,a.local_date,a.local_time FROM crm_appointments a JOIN crm_clients c ON c.id=a.client_id ORDER BY a.local_date DESC,a.local_time,a.id LIMIT ?"
     : 'SELECT id,client_id,title,status,amount_agorot,currency,created_at,updated_at FROM crm_orders ORDER BY created_at DESC,id DESC LIMIT ?';
    const result=await env.CRM_DB.prepare(query).bind(limit).all();
    return json({items:result.results??[]});
@@ -29,10 +35,16 @@ export async function handleCrmCollection(request,env,entity) {
   let input;
   try {input=JSON.parse(raw);}catch{return json({error:'invalid_json'},400);}
   if (request.method==='PATCH' && entity==='appointments') {
+   if (input && Object.hasOwn(input,'status')) {
+    const validated=validateAppointmentCancellation(input);
+    if (!validated.ok) return json({error:validated.error},400);
+    const cancelled=await env.CRM_DB.prepare("UPDATE crm_appointments SET cancelled_at=COALESCE(cancelled_at,datetime('now')) WHERE id=? RETURNING id").bind(validated.value.id).first();
+    return cancelled ? json({id:cancelled.id,status:'cancelled'}) : json({error:'appointment_not_found'},404);
+   }
    const validated=validateAppointmentReschedule(input);
    if (!validated.ok) return json({error:validated.error},400);
    const {id,local_date,local_time}=validated.value;
-   const updated=await env.CRM_DB.prepare('UPDATE crm_appointments SET local_date=?,local_time=? WHERE id=? RETURNING id,local_date,local_time').bind(local_date,local_time,id).first();
+   const updated=await env.CRM_DB.prepare('UPDATE crm_appointments SET local_date=?,local_time=? WHERE id=? AND cancelled_at IS NULL RETURNING id,local_date,local_time').bind(local_date,local_time,id).first();
    return updated ? json(updated) : json({error:'appointment_not_found'},404);
   }
   if (request.method==='PATCH') {
