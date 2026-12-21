@@ -30,7 +30,7 @@ def reject(query,args):
 reject("INSERT INTO crm_orders(id,client_id,title) VALUES(?,?,?)",("3","missing","Invalid"))
 reject("INSERT INTO crm_orders(id,client_id,title,amount_agorot) VALUES(?,?,?,?)",("4","11111111-1111-4111-8111-111111111111","Invalid",-1))
 reject("UPDATE crm_clients SET status=? WHERE id=?",("invalid","11111111-1111-4111-8111-111111111111"))
-reject("DELETE FROM crm_clients WHERE id=?",("11111111-1111-4111-8111-111111111111"))
+reject("DELETE FROM crm_clients WHERE id=?",("11111111-1111-4111-8111-111111111111",))
 print("CRM_SQLITE_INTEGRATION_OK")
 `;
   const result=spawnSync(python,['-c',script,join(directory,'test.sqlite')],{input:schema,encoding:'utf8'});
