@@ -2,6 +2,7 @@ import {validateClient, validateOrder} from './_crm_validation.mjs';
 
 const json = (body,status=200)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
 const allowed = ['GET','POST'];
+const validWriteOrigin = request => request.headers.get('origin') === new URL(request.url).origin;
 export async function handleCrmCollection(request,env,entity) {
  // Defense in depth: middleware must authorize the session before calling this handler.
  // Direct calls to a Pages Function must also be independently authorized.
@@ -11,7 +12,7 @@ export async function handleCrmCollection(request,env,entity) {
  const {sameSite} = await import('./_auth.js');
  const session = await readSession(request,env);
  if (!session || session.who!=='admin-mfa') return json({error:'not_found'},404);
- if (request.method==='POST' && (!sameSite(request) || request.headers.get('x-crm')!=='1' || request.headers.get('content-type')?.split(';')[0]?.trim()!=='application/json')) return json({error:'forbidden'},403);
+ if (request.method==='POST' && (!validWriteOrigin(request) || !sameSite(request) || request.headers.get('x-crm')!=='1' || request.headers.get('content-type')?.split(';')[0]?.trim()!=='application/json')) return json({error:'forbidden'},403);
  try {
   if (request.method==='GET') {
    const limit=50;
