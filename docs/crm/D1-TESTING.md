@@ -31,3 +31,7 @@ The script sends only anonymous GET requests to `/gestion/`, `/api/crm/clients` 
 ## Release gate
 
 Before deployment: verify environment isolation, migration rollback/backups, admin MFA and CSRF in a realistic Pages preview, D1 persistence, and permissions. Review PR #3 and obtain explicit approval before deployment.
+
+## Appointments in the isolated Preview
+
+Apply `migrations/0002_crm_appointments.sql` after 0001 only to the verified Preview CRM database. It creates a separate table; existing client and order records are not modified. The CRM uses calendar dates and wall-clock times in Israel (Asia/Jerusalem), as entered. No invitations, reminders or calendar integrations are triggered. In the Hebrew Preview workspace, select פגישות, create an appointment for a synthetic client and confirm the date and time still appear after reloading.

@@ -1,7 +1,7 @@
 // CRM workspace. The server-side middleware MUST authorize all requests.
 // Customer data remains in memory for the current view; no browser persistence or embedded secrets.
 const $=id=>document.getElementById(id);
-const state={clients:[],orders:[],tab:'clients'};
+const state={clients:[],orders:[],appointments:[],tab:'clients'};
 const statuses={lead:'מתעניין',active:'פעיל',archived:'בארכיון',draft:'טיוטה',quoted:'הצעת מחיר',approved:'אושר',in_progress:'בטיפול',delivered:'נמסר',cancelled:'בוטל'};
 const orderStatuses=['draft','quoted','approved','in_progress','delivered','cancelled'];
 function notice(message,error=false){$('notice').textContent=message;$('notice').classList.toggle('error',error);}
@@ -17,6 +17,23 @@ function renderOrders(){
  const body=$('orders-body');body.replaceChildren();
  for(const o of state.orders){const tr=document.createElement('tr');const client=state.clients.find(c=>c.id===o.client_id);const title=cell(tr,o.title);const edit=document.createElement('button');edit.type='button';edit.className='status-edit';edit.textContent='שינוי סטטוס';edit.setAttribute('aria-label',edit.textContent+': '+o.title);edit.addEventListener('click',()=>openStatusEditor(o));title.append(edit);for(const v of [client?.display_name??o.client_id,new Intl.NumberFormat('he-IL',{style:'currency',currency:'ILS'}).format(o.amount_agorot/100),statuses[o.status]??o.status])cell(tr,v);body.append(tr);}
  if(!state.orders.length){const tr=document.createElement('tr');const td=document.createElement('td');td.colSpan=4;td.textContent='אין הזמנות להצגה';tr.append(td);body.append(tr);}
+}
+function renderAppointments(){
+ const body=$('appointments-body');body.replaceChildren();
+ for(const a of state.appointments){
+  const tr=document.createElement('tr');cell(tr,a.client_name);
+  const date=cell(tr,a.local_date.split('-').reverse().join('/'));date.dir='ltr';
+  const time=cell(tr,a.local_time);time.dir='ltr';body.append(tr);
+ }
+}
+async function refreshAppointments(){
+ const button=$('new-appointment'), line=$('appointments-notice');
+ button.disabled=true;line.textContent='טוען פגישות…';
+ try{
+  const {items}=await api('appointments');state.appointments=items;renderAppointments();
+  line.textContent=items.length===50?'מוצגות עד 50 פגישות':items.length?'':'אין פגישות להצגה';
+  button.disabled=false;
+ }catch(e){state.appointments=[];renderAppointments();line.textContent=e.message;}
 }
 async function api(entity,method='GET',data){
  const res=await fetch('/api/crm/'+entity,{method,credentials:'same-origin',headers:{'accept':'application/json',...(data?{'content-type':'application/json','x-crm':'1'}:{})},...(data?{body:JSON.stringify(data)}:{})});
@@ -51,11 +68,13 @@ function openStatusEditor(order){
 function openEditor(entity){
  $('editor-error').textContent='';
  delete $('editor-form').dataset.orderId;
- if(entity==='orders'&&!state.clients.length){notice('יש ליצור לקוח לפני הוספת הזמנה',true);return;}
- $('editor-title').textContent=entity==='clients'?'לקוח חדש':'הזמנה חדשה';
+ if(!state.clients.length&&(entity==='orders'||entity==='appointments')){notice('יש ליצור לקוח קודם',true);return;}
+ $('editor-title').textContent=entity==='clients'?'לקוח חדש':entity==='appointments'?'פגישה חדשה':'הזמנה חדשה';
  $('editor-form').dataset.entity=entity;const fields=$('editor-fields');fields.replaceChildren();
  if(entity==='clients'){
   fields.append(field('שם *','display_name','text',true),field('חברה','company'),field('אימייל','email','email'),field('טלפון','phone','tel'),longField('הערות','notes'),select('סטטוס','status',[['lead','מתעניין'],['active','פעיל']]));
+ }else if(entity==='appointments'){
+  fields.append(select('לקוח','client_id',state.clients.map(c=>[c.id,c.display_name])),field('תאריך *','local_date','date',true),field('שעה (ישראל) *','local_time','time',true));
  }else{
   fields.append(select('לקוח','client_id',state.clients.map(c=>[c.id,c.display_name])),field('כותרת ההזמנה *','title','text',true),longField('תיאור ההזמנה','description'),field('סכום בשקלים','amount_ils','number'),select('סטטוס','status',[['draft','טיוטה'],['quoted','הצעת מחיר'],['approved','אושר'],['in_progress','בטיפול']]));
   const amount=fields.querySelector('[name=amount_ils]');amount.min='0';amount.step='0.01';amount.value='0';
@@ -65,17 +84,19 @@ function openEditor(entity){
 document.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener('click',()=>{
  state.tab=button.dataset.tab;
  for(const b of document.querySelectorAll('[data-tab]')){const selected=b===button;b.classList.toggle('selected',selected);b.setAttribute('aria-pressed',String(selected));}
- $('clients-panel').hidden=state.tab!=='clients';$('orders-panel').hidden=state.tab!=='orders';
+ $('clients-panel').hidden=state.tab!=='clients';$('orders-panel').hidden=state.tab!=='orders';$('appointments-panel').hidden=state.tab!=='appointments';
+ if(state.tab==='appointments')void refreshAppointments();
 }));
 $('client-search').addEventListener('input',renderClients);
 $('new-client').addEventListener('click',()=>openEditor('clients'));
+$('new-appointment').addEventListener('click',()=>openEditor('appointments'));
 $('new-order').addEventListener('click',()=>openEditor('orders'));
 $('cancel').addEventListener('click',()=>$('editor').close());
 $('editor-form').addEventListener('submit',async event=>{
  event.preventDefault();const form=event.currentTarget;const entity=form.dataset.entity;const data=Object.fromEntries(new FormData(form));$('editor-error').textContent='';
  if(entity==='orders'){const amount=Number(data.amount_ils);if(!Number.isFinite(amount)||amount<0||!Number.isSafeInteger(Math.round(amount*100))||Math.abs(amount*100-Math.round(amount*100))>1e-6){notice('סכום לא תקין',true);return;}data.amount_agorot=Math.round(amount*100);delete data.amount_ils;}
  const submit=form.querySelector('[type=submit]');submit.disabled=true;
- try{if(entity==='order-status')await api('orders','PATCH',{id:form.dataset.orderId,status:data.status});else await api(entity,'POST',data);$('editor').close();form.reset();await refresh();}
+ try{if(entity==='order-status')await api('orders','PATCH',{id:form.dataset.orderId,status:data.status});else await api(entity,'POST',data);$('editor').close();form.reset();if(entity==='appointments')await refreshAppointments();else await refresh();}
  catch(e){$('editor-error').textContent=e.message;}
  finally{submit.disabled=false;}
 });

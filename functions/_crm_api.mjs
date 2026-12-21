@@ -1,11 +1,11 @@
-import {validateClient, validateOrder, validateOrderStatus} from './_crm_validation.mjs';
+import {validateClient, validateOrder, validateOrderStatus, validateAppointment} from './_crm_validation.mjs';
 
 const json = (body,status=200)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
 const validWriteOrigin = request => request.headers.get('origin') === new URL(request.url).origin;
 export async function handleCrmCollection(request,env,entity) {
  // Defense in depth: middleware must authorize the session before calling this handler.
  // Direct calls to a Pages Function must also be independently authorized.
- if (entity!=='clients' && entity!=='orders') return json({error:'not_found'},404);
+ if (!['clients','orders','appointments'].includes(entity)) return json({error:'not_found'},404);
  if (!env.CRM_DB || !env.ADMIN_COOKIE_SECRET) return json({error:'unavailable'},503);
  if (!['GET','POST'].includes(request.method) && !(entity==='orders' && request.method==='PATCH')) return json({error:'method_not_allowed'},405);
  const {readSession} = await import('./_admin_gate.js');
@@ -18,6 +18,8 @@ export async function handleCrmCollection(request,env,entity) {
    const limit=50;
    const query=entity==='clients'
     ? 'SELECT id,display_name,email,phone,company,status,created_at,updated_at FROM crm_clients ORDER BY created_at DESC,id DESC LIMIT ?'
+    : entity==='appointments'
+    ? "SELECT a.id,a.client_id,c.display_name AS client_name,a.local_date,a.local_time FROM crm_appointments a JOIN crm_clients c ON c.id=a.client_id ORDER BY a.local_date DESC,a.local_time,a.id LIMIT ?"
     : 'SELECT id,client_id,title,status,amount_agorot,currency,created_at,updated_at FROM crm_orders ORDER BY created_at DESC,id DESC LIMIT ?';
    const result=await env.CRM_DB.prepare(query).bind(limit).all();
    return json({items:result.results??[]});
@@ -33,7 +35,7 @@ export async function handleCrmCollection(request,env,entity) {
    const updated=await env.CRM_DB.prepare("UPDATE crm_orders SET status=?, updated_at=datetime('now') WHERE id=? RETURNING id,status").bind(status,id).first();
    return updated ? json(updated) : json({error:'order_not_found'},404);
   }
-  const validated=entity==='clients'?validateClient(input):validateOrder(input);
+  const validated=entity==='clients'?validateClient(input):entity==='appointments'?validateAppointment(input):validateOrder(input);
   if (!validated.ok) return json({error:validated.error},400);
   const id=crypto.randomUUID();
   const v=validated.value;
@@ -42,7 +44,9 @@ export async function handleCrmCollection(request,env,entity) {
   } else {
    const found=await env.CRM_DB.prepare('SELECT id FROM crm_clients WHERE id=?').bind(v.client_id).first();
    if (!found) return json({error:'client_not_found'},404);
-   await env.CRM_DB.prepare('INSERT INTO crm_orders(id,client_id,title,description,status,amount_agorot) VALUES(?,?,?,?,?,?)').bind(id,v.client_id,v.title,v.description,v.status,v.amount_agorot).run();
+   if (entity==='appointments') {
+    await env.CRM_DB.prepare('INSERT INTO crm_appointments(id,client_id,local_date,local_time) VALUES(?,?,?,?)').bind(id,v.client_id,v.local_date,v.local_time).run();
+   } else await env.CRM_DB.prepare('INSERT INTO crm_orders(id,client_id,title,description,status,amount_agorot) VALUES(?,?,?,?,?,?)').bind(id,v.client_id,v.title,v.description,v.status,v.amount_agorot).run();
   }
   return json({id},201);
  } catch {
