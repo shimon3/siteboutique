@@ -81,3 +81,32 @@ test('CRM rejects orders for unknown clients',async()=>{
  assert.equal(response.status,404);
  assert.equal(e.CRM_DB.orders.size,0);
 });
+
+test('CRM refuses missing database, absent cookie and unsupported methods',async()=>{
+ const e=env();
+ const noDb=await handleCrmCollection(await request('GET','clients'),{ADMIN_COOKIE_SECRET:secret},'clients');
+ assert.equal(noDb.status,503);
+ const anonymous=new Request('https://shmueldigital.com/api/crm/clients');
+ const unauth=await handleCrmCollection(anonymous,e,'clients');
+ assert.equal(unauth.status,404);
+ const method=await handleCrmCollection(await request('DELETE','clients'),e,'clients');
+ assert.equal(method.status,405);
+ assert.equal(e.CRM_DB.clients.size,0);
+});
+test('CRM rejects missing Origin even with valid MFA and CSRF header',async()=>{
+ const e=env();
+ const req=await request('POST','clients',{display_name:'Blocked'});
+ req.headers.delete('origin');
+ const result=await handleCrmCollection(req,e,'clients');
+ assert.equal(result.status,403);
+ assert.equal(e.CRM_DB.clients.size,0);
+});
+test('CRM never exposes internal database errors to the browser',async()=>{
+ const e=env();
+ e.CRM_DB.prepare=()=>{throw new Error('secret SQL details');};
+ const response=await handleCrmCollection(await request('GET','clients'),e,'clients');
+ assert.equal(response.status,500);
+ const body=await response.text();
+ assert.match(body,/internal_error/);
+ assert.doesNotMatch(body,/secret SQL details/);
+});
