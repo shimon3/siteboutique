@@ -12,6 +12,16 @@ The CRM uses a separate binding named `CRM_DB`; it must never point to the exist
 5. Verify unauthorized requests to `/gestion/` and `/api/crm/clients` return 404; authorized requests work only when `CRM_DB` is present. POST requires `x-crm: 1` and same-origin headers.
 6. Verify no real customer records, production secrets, or production cookies are copied into the test environment.
 
+## Read-only preview access smoke test
+
+Once a **separate, isolated** Pages preview URL exists, run:
+
+```sh
+CRM_TEST_URL=https://your-isolated-preview.example node scripts/crm-preview-smoke.mjs
+```
+
+The script sends only anonymous GET requests to `/gestion/`, `/api/crm/clients` and `/api/crm/orders`, expecting HTTP 404. It refuses the production `shmueldigital.com` hostname and non-HTTPS URLs. It does **not** create a database, deploy, authenticate, or write records. Use a dedicated preview hostname, never a production alias.
+
 ## What is already covered
 
 - GitHub Actions Node suite with authenticated API mocks and local SQLite constraints.
