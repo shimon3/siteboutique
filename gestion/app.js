@@ -1,0 +1,64 @@
+// CRM workspace. The server-side middleware MUST authorize all requests.
+// This UI never stores customer data in localStorage or embeds secrets.
+const $=id=>document.getElementById(id);
+const state={clients:[],orders:[],tab:'clients'};
+const statuses={lead:'מתעניין',active:'פעיל',archived:'בארכיון',draft:'טיוטה',quoted:'הצעת מחיר',approved:'אושר',in_progress:'בטיפול',delivered:'נמסר',cancelled:'בוטל'};
+function notice(message,error=false){$('notice').textContent=message;$('notice').classList.toggle('error',error);}
+function cell(tr,value){const td=document.createElement('td');td.textContent=value??'—';tr.append(td);}
+function renderClients(){
+ const q=$('client-search').value.trim().toLocaleLowerCase();
+ const rows=state.clients.filter(c=>[c.display_name,c.company,c.email].some(v=>(v??'').toLocaleLowerCase().includes(q)));
+ const body=$('clients-body');body.replaceChildren();
+ for(const c of rows){const tr=document.createElement('tr');for(const v of [c.display_name,c.company,c.email,c.phone,statuses[c.status]??c.status])cell(tr,v);body.append(tr);}
+ if(!rows.length){const tr=document.createElement('tr');const td=document.createElement('td');td.colSpan=5;td.textContent='אין לקוחות להצגה';tr.append(td);body.append(tr);}
+}
+function renderOrders(){
+ const body=$('orders-body');body.replaceChildren();
+ for(const o of state.orders){const tr=document.createElement('tr');const client=state.clients.find(c=>c.id===o.client_id);for(const v of [o.title,client?.display_name??o.client_id,new Intl.NumberFormat('he-IL',{style:'currency',currency:'ILS'}).format(o.amount_agorot/100),statuses[o.status]??o.status])cell(tr,v);body.append(tr);}
+ if(!state.orders.length){const tr=document.createElement('tr');const td=document.createElement('td');td.colSpan=4;td.textContent='אין הזמנות להצגה';tr.append(td);body.append(tr);}
+}
+async function api(entity,method='GET',data){
+ const res=await fetch('/api/crm/'+entity,{method,credentials:'same-origin',headers:{'accept':'application/json',...(data?{'content-type':'application/json','x-crm':'1'}:{})},...(data?{body:JSON.stringify(data)}:{})});
+ if(!res.ok)throw Error(res.status===404?'אין הרשאה או שהמערכת עדיין לא הופעלה':res.status===503?'מסד הנתונים אינו זמין':'הפעולה נכשלה ('+res.status+')');
+ return res.json();
+}
+async function refresh(){
+ try{notice('טוען נתונים…');const [clients,orders]=await Promise.all([api('clients'),api('orders')]);state.clients=clients.items;state.orders=orders.items;renderClients();renderOrders();notice('הנתונים מעודכנים');}
+ catch(e){state.clients=[];state.orders=[];renderClients();renderOrders();notice(e.message,true);}
+}
+function field(label,name,type='text',required=false){
+ const wrap=document.createElement('label');wrap.textContent=label;const input=document.createElement('input');input.name=name;input.type=type;input.required=required;input.maxLength=name==='notes'?4000:200;wrap.append(input);return wrap;
+}
+function select(label,name,options){
+ const wrap=document.createElement('label');wrap.textContent=label;const input=document.createElement('select');input.name=name;for(const [value,title] of options){const opt=document.createElement('option');opt.value=value;opt.textContent=title;input.append(opt);}wrap.append(input);return wrap;
+}
+function openEditor(entity){
+ if(entity==='orders'&&!state.clients.length){notice('יש ליצור לקוח לפני הוספת הזמנה',true);return;}
+ $('editor-title').textContent=entity==='clients'?'לקוח חדש':'הזמנה חדשה';
+ $('editor-form').dataset.entity=entity;const fields=$('editor-fields');fields.replaceChildren();
+ if(entity==='clients'){
+  fields.append(field('שם *','display_name','text',true),field('חברה','company'),field('אימייל','email','email'),field('טלפון','phone','tel'),select('סטטוס','status',[['lead','מתעניין'],['active','פעיל']]));
+ }else{
+  fields.append(select('לקוח','client_id',state.clients.map(c=>[c.id,c.display_name])),field('כותרת ההזמנה *','title','text',true),field('סכום בשקלים','amount_ils','number'),select('סטטוס','status',[['draft','טיוטה'],['quoted','הצעת מחיר'],['approved','אושר'],['in_progress','בטיפול']]));
+  const amount=fields.querySelector('[name=amount_ils]');amount.min='0';amount.step='0.01';amount.value='0';
+ }
+ $('editor').showModal();
+}
+document.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener('click',()=>{
+ state.tab=button.dataset.tab;
+ for(const b of document.querySelectorAll('[data-tab]')){const selected=b===button;b.classList.toggle('selected',selected);b.setAttribute('aria-pressed',String(selected));}
+ $('clients-panel').hidden=state.tab!=='clients';$('orders-panel').hidden=state.tab!=='orders';
+}));
+$('client-search').addEventListener('input',renderClients);
+$('new-client').addEventListener('click',()=>openEditor('clients'));
+$('new-order').addEventListener('click',()=>openEditor('orders'));
+$('cancel').addEventListener('click',()=>$('editor').close());
+$('editor-form').addEventListener('submit',async event=>{
+ event.preventDefault();const form=event.currentTarget;const entity=form.dataset.entity;const data=Object.fromEntries(new FormData(form));
+ if(entity==='orders'){const amount=Number(data.amount_ils);if(!Number.isFinite(amount)||amount<0||!Number.isSafeInteger(Math.round(amount*100))||Math.abs(amount*100-Math.round(amount*100))>1e-6){notice('סכום לא תקין',true);return;}data.amount_agorot=Math.round(amount*100);delete data.amount_ils;}
+ const submit=form.querySelector('[type=submit]');submit.disabled=true;
+ try{await api(entity,'POST',data);$('editor').close();form.reset();await refresh();}
+ catch(e){notice(e.message,true);}
+ finally{submit.disabled=false;}
+});
+refresh();
