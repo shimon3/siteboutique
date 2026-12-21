@@ -7,6 +7,9 @@ import {handleLogin, sameSite} from './_auth.js';
 // La seule entrée est le chemin secret ADMIN_ENTRY_PATH (variable Cloudflare, jamais dans le dépôt).
 // Ce chemin demande l'e-mail, le mot de passe puis le code de l'application d'authentification (MFA).
 const HIDDEN = ['/admin', '/api/admin'];
+// CRM routes are fail-closed until their dedicated authorization and API are implemented.
+// Never allow Pages to serve /gestion or /api/crm as public static assets.
+const CRM_RESERVED = ['/gestion', '/api/crm'];
 const SESSION_TTL = 7 * 24 * 3600; // une connexion complète (mot de passe + code) tous les 7 jours
 
 // Fichiers du dépôt qui ne font pas partie du site.
@@ -26,6 +29,10 @@ async function originalOnRequest(context) {
       return cookie ? redirect('/admin/', cookie) : notFound(request, env);
     });
   }
+
+  // Reserve CRM endpoints before any static assets or API handlers can be reached.
+  // A future implementation must replace this with authenticated, authorized routing.
+  if (underPrefix(path, CRM_RESERVED)) return notFound(request, env);
 
   // Zones cachées
   if (underPrefix(path, HIDDEN)) {
