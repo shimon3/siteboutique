@@ -3,8 +3,9 @@
 const $=id=>document.getElementById(id);
 const state={clients:[],orders:[],tab:'clients'};
 const statuses={lead:'מתעניין',active:'פעיל',archived:'בארכיון',draft:'טיוטה',quoted:'הצעת מחיר',approved:'אושר',in_progress:'בטיפול',delivered:'נמסר',cancelled:'בוטל'};
+const orderStatuses=['draft','quoted','approved','in_progress','delivered','cancelled'];
 function notice(message,error=false){$('notice').textContent=message;$('notice').classList.toggle('error',error);}
-function cell(tr,value){const td=document.createElement('td');td.textContent=value??'—';tr.append(td);}
+function cell(tr,value){const td=document.createElement('td');td.textContent=value??'—';tr.append(td);return td;}
 function renderClients(){
  const q=$('client-search').value.trim().toLocaleLowerCase();
  const rows=state.clients.filter(c=>[c.display_name,c.company,c.email].some(v=>(v??'').toLocaleLowerCase().includes(q)));
@@ -14,7 +15,7 @@ function renderClients(){
 }
 function renderOrders(){
  const body=$('orders-body');body.replaceChildren();
- for(const o of state.orders){const tr=document.createElement('tr');const client=state.clients.find(c=>c.id===o.client_id);for(const v of [o.title,client?.display_name??o.client_id,new Intl.NumberFormat('he-IL',{style:'currency',currency:'ILS'}).format(o.amount_agorot/100),statuses[o.status]??o.status])cell(tr,v);body.append(tr);}
+ for(const o of state.orders){const tr=document.createElement('tr');const client=state.clients.find(c=>c.id===o.client_id);const title=cell(tr,o.title);const edit=document.createElement('button');edit.type='button';edit.className='status-edit';edit.textContent='שינוי סטטוס';edit.setAttribute('aria-label',edit.textContent+': '+o.title);edit.addEventListener('click',()=>openStatusEditor(o));title.append(edit);for(const v of [client?.display_name??o.client_id,new Intl.NumberFormat('he-IL',{style:'currency',currency:'ILS'}).format(o.amount_agorot/100),statuses[o.status]??o.status])cell(tr,v);body.append(tr);}
  if(!state.orders.length){const tr=document.createElement('tr');const td=document.createElement('td');td.colSpan=4;td.textContent='אין הזמנות להצגה';tr.append(td);body.append(tr);}
 }
 async function api(entity,method='GET',data){
@@ -36,7 +37,20 @@ function longField(label,name){
 function select(label,name,options){
  const wrap=document.createElement('label');wrap.textContent=label;const input=document.createElement('select');input.name=name;for(const [value,title] of options){const opt=document.createElement('option');opt.value=value;opt.textContent=title;input.append(opt);}wrap.append(input);return wrap;
 }
+function openStatusEditor(order){
+ const form=$('editor-form');
+ $('editor-title').textContent='שינוי סטטוס: '+order.title;
+ form.dataset.entity='order-status';
+ form.dataset.orderId=order.id;
+ $('editor-error').textContent='';
+ const field=select('סטטוס','status',orderStatuses.map(key=>[key,statuses[key]]));
+ field.querySelector('select').value=order.status;
+ $('editor-fields').replaceChildren(field);
+ $('editor').showModal();
+}
 function openEditor(entity){
+ $('editor-error').textContent='';
+ delete $('editor-form').dataset.orderId;
  if(entity==='orders'&&!state.clients.length){notice('יש ליצור לקוח לפני הוספת הזמנה',true);return;}
  $('editor-title').textContent=entity==='clients'?'לקוח חדש':'הזמנה חדשה';
  $('editor-form').dataset.entity=entity;const fields=$('editor-fields');fields.replaceChildren();
@@ -58,11 +72,11 @@ $('new-client').addEventListener('click',()=>openEditor('clients'));
 $('new-order').addEventListener('click',()=>openEditor('orders'));
 $('cancel').addEventListener('click',()=>$('editor').close());
 $('editor-form').addEventListener('submit',async event=>{
- event.preventDefault();const form=event.currentTarget;const entity=form.dataset.entity;const data=Object.fromEntries(new FormData(form));
+ event.preventDefault();const form=event.currentTarget;const entity=form.dataset.entity;const data=Object.fromEntries(new FormData(form));$('editor-error').textContent='';
  if(entity==='orders'){const amount=Number(data.amount_ils);if(!Number.isFinite(amount)||amount<0||!Number.isSafeInteger(Math.round(amount*100))||Math.abs(amount*100-Math.round(amount*100))>1e-6){notice('סכום לא תקין',true);return;}data.amount_agorot=Math.round(amount*100);delete data.amount_ils;}
  const submit=form.querySelector('[type=submit]');submit.disabled=true;
- try{await api(entity,'POST',data);$('editor').close();form.reset();await refresh();}
- catch(e){notice(e.message,true);}
+ try{if(entity==='order-status')await api('orders','PATCH',{id:form.dataset.orderId,status:data.status});else await api(entity,'POST',data);$('editor').close();form.reset();await refresh();}
+ catch(e){$('editor-error').textContent=e.message;}
  finally{submit.disabled=false;}
 });
 refresh();

@@ -27,3 +27,9 @@ test('CRM UI supports client notes and order descriptions with safe field limits
  assert.match(js,/input\.maxLength=4000/);
  assert.match(js,/clients\.items\.length===50 \|\| orders\.items\.length===50/);
 });
+
+test('order status has an accessible control and submits only ID and status',()=>{
+ assert.match(js,/edit\.setAttribute\('aria-label'/);
+ assert.match(js,/api\('orders','PATCH',\{id:form\.dataset\.orderId,status:data\.status\}\)/);
+ assert.match(html,/id="editor-error"[^>]*role="alert"/);
+});

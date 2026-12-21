@@ -1,19 +1,18 @@
-import {validateClient, validateOrder} from './_crm_validation.mjs';
+import {validateClient, validateOrder, validateOrderStatus} from './_crm_validation.mjs';
 
 const json = (body,status=200)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
-const allowed = ['GET','POST'];
 const validWriteOrigin = request => request.headers.get('origin') === new URL(request.url).origin;
 export async function handleCrmCollection(request,env,entity) {
  // Defense in depth: middleware must authorize the session before calling this handler.
  // Direct calls to a Pages Function must also be independently authorized.
  if (entity!=='clients' && entity!=='orders') return json({error:'not_found'},404);
  if (!env.CRM_DB || !env.ADMIN_COOKIE_SECRET) return json({error:'unavailable'},503);
- if (!allowed.includes(request.method)) return json({error:'method_not_allowed'},405);
+ if (!['GET','POST'].includes(request.method) && !(entity==='orders' && request.method==='PATCH')) return json({error:'method_not_allowed'},405);
  const {readSession} = await import('./_admin_gate.js');
  const {sameSite} = await import('./_auth.js');
  const session = await readSession(request,env);
  if (!session || session.who!=='admin-mfa') return json({error:'not_found'},404);
- if (request.method==='POST' && (!validWriteOrigin(request) || !sameSite(request) || request.headers.get('x-crm')!=='1' || request.headers.get('content-type')?.split(';')[0]?.trim()!=='application/json')) return json({error:'forbidden'},403);
+ if (request.method!=='GET' && (!validWriteOrigin(request) || !sameSite(request) || request.headers.get('x-crm')!=='1' || request.headers.get('content-type')?.split(';')[0]?.trim()!=='application/json')) return json({error:'forbidden'},403);
  try {
   if (request.method==='GET') {
    const limit=50;
@@ -27,6 +26,13 @@ export async function handleCrmCollection(request,env,entity) {
   if (raw.length>16000) return json({error:'payload_too_large'},413);
   let input;
   try {input=JSON.parse(raw);}catch{return json({error:'invalid_json'},400);}
+  if (request.method==='PATCH') {
+   const validated=validateOrderStatus(input);
+   if (!validated.ok) return json({error:validated.error},400);
+   const {id,status}=validated.value;
+   const updated=await env.CRM_DB.prepare("UPDATE crm_orders SET status=?, updated_at=datetime('now') WHERE id=? RETURNING id,status").bind(status,id).first();
+   return updated ? json(updated) : json({error:'order_not_found'},404);
+  }
   const validated=entity==='clients'?validateClient(input):validateOrder(input);
   if (!validated.ok) return json({error:validated.error},400);
   const id=crypto.randomUUID();

@@ -18,6 +18,13 @@ function database(){
      throw Error('unexpected SELECT');
     },
     async first(){
+     if(sql.startsWith('UPDATE crm_orders SET status=')){
+      const [status,id]=args;
+      const current=orders.get(id);
+      if(!current)return null;
+      orders.set(id,{...current,status,updated_at:'new'});
+      return {id,status};
+     }
      if(sql==='SELECT id FROM crm_clients WHERE id=?')return clients.has(args[0])?{id:args[0]}:null;
      throw Error('unexpected first');
     },
@@ -109,4 +116,36 @@ test('CRM never exposes internal database errors to the browser',async()=>{
  const body=await response.text();
  assert.match(body,/internal_error/);
  assert.doesNotMatch(body,/secret SQL details/);
+});
+
+test('order status update persists through a fresh list and preserves other fields',async()=>{
+ const e=env();
+ const client=await handleCrmCollection(await request('POST','clients',{display_name:'Test Client'}),e,'clients');
+ const {id:client_id}=await client.json();
+ const order=await handleCrmCollection(await request('POST','orders',{client_id,title:'Keep this',amount_agorot:1234}),e,'orders');
+ const {id}=await order.json();
+ const res=await handleCrmCollection(await request('PATCH','orders',{id,status:'in_progress'}),e,'orders');
+ assert.equal(res.status,200);
+ assert.deepEqual(await res.json(),{id,status:'in_progress'});
+ const list=await handleCrmCollection(await request('GET','orders'),e,'orders');
+ const row=(await list.json()).items[0];
+ assert.deepEqual([row.status,row.title,row.client_id,row.amount_agorot],['in_progress','Keep this',client_id,1234]);
+});
+test('status update rejects bad input, missing orders and requests without the existing write checks',async()=>{
+ const e=env(),id='22222222-2222-4222-8222-222222222222';
+ const good={id,status:'delivered'};
+ for(const [body,who,headers,expected] of [
+  [good,'visitor',{},404],
+  [good,'admin-mfa',{origin:'https://other.example'},403],
+  [good,'admin-mfa',{'x-crm':'0'},403],
+  [{...good,status:'other'},'admin-mfa',{},400],
+  [{...good,amount_agorot:0},'admin-mfa',{},400],
+  [{...good,id:'invalid'},'admin-mfa',{},400],
+  [good,'admin-mfa',{},404]
+ ]){
+  const res=await handleCrmCollection(await request('PATCH','orders',body,who,headers),e,'orders');
+  assert.equal(res.status,expected);
+ }
+ const clients=await handleCrmCollection(await request('PATCH','clients',good),e,'clients');
+ assert.equal(clients.status,405);
 });
