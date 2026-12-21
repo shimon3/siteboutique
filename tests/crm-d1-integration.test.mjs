@@ -10,8 +10,8 @@ import {join} from 'node:path';
 const schema=readFileSync(new URL('../migrations/0001_crm.sql',import.meta.url),'utf8');
 const python=process.env.PYTHON_BIN || 'python3';
 const check=spawnSync(python,['--version'],{encoding:'utf8'});
-test('isolated D1-compatible SQLite schema enforces relationships and constraints',t=>{
- if(check.error || check.status!==0){t.skip('python3 not available for SQLite integration test');return;}
+test('isolated D1-compatible SQLite schema enforces relationships and constraints',()=>{
+ assert.equal(check.status,0,'python3 with sqlite3 is required to run this integration test');
  const directory=mkdtempSync(join(tmpdir(),'crm-d1-test-'));
  try{
   const script=`import sqlite3,sys
