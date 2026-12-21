@@ -33,6 +33,8 @@ test('CRM API mutations require same origin and x-crm header',async()=>{
  const cross=await context('/api/crm/clients',{method:'POST',role:'admin-mfa',headers:{origin:'https://other.example','x-crm':'1'}});
  assert.equal((await onRequest(cross.context)).status,403);
  assert.equal(cross.calls(),0);
+ const missingOrigin=await context('/api/crm/clients',{method:'POST',role:'admin-mfa',headers:{'x-crm':'1'}});
+ assert.equal((await onRequest(missingOrigin.context)).status,403);
  const allowed=await context('/api/crm/clients',{method:'POST',role:'admin-mfa',headers:{origin:url,'x-crm':'1'}});
  assert.equal((await onRequest(allowed.context)).status,200);
  assert.equal(allowed.calls(),1);
