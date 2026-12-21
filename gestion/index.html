@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>ניהול לקוחות | Shmuel Digital</title>
+<link rel="stylesheet" href="/gestion/style.css">
+</head>
+<body>
+<header class="top"><div><strong>Shmuel Digital</strong><span>ניהול לקוחות והזמנות</span></div><span class="private">אזור ניהול פרטי</span></header>
+<main>
+ <section class="intro"><h1>מרכז ניהול</h1><p>לקוחות והזמנות במקום אחד.</p></section>
+ <nav class="tabs" aria-label="ניווט"><button class="selected" data-tab="clients" aria-pressed="true">לקוחות</button><button data-tab="orders" aria-pressed="false">הזמנות</button></nav>
+ <div id="notice" class="notice" role="status" aria-live="polite">טוען נתונים…</div>
+ <section id="clients-panel" aria-labelledby="clients-title">
+  <div class="heading"><h2 id="clients-title">לקוחות</h2><button id="new-client" class="primary">+ לקוח חדש</button></div>
+  <label class="search">חיפוש לקוח<input id="client-search" type="search" placeholder="שם, חברה או אימייל"></label>
+  <div class="table-wrap"><table><thead><tr><th>שם</th><th>חברה</th><th>אימייל</th><th>טלפון</th><th>סטטוס</th></tr></thead><tbody id="clients-body"></tbody></table></div>
+ </section>
+ <section id="orders-panel" hidden aria-labelledby="orders-title">
+  <div class="heading"><h2 id="orders-title">הזמנות</h2><button id="new-order" class="primary">+ הזמנה חדשה</button></div>
+  <div class="table-wrap"><table><thead><tr><th>הזמנה</th><th>לקוח</th><th>סכום</th><th>סטטוס</th></tr></thead><tbody id="orders-body"></tbody></table></div>
+ </section>
+ <dialog id="editor"><form id="editor-form"><h2 id="editor-title"></h2><div id="editor-fields"></div><div class="actions"><button type="button" id="cancel">ביטול</button><button class="primary" type="submit">שמירה</button></div></form></dialog>
+</main>
+<script type="module" src="/gestion/app.js"></script>
+</body></html>
