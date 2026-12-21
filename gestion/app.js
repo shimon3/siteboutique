@@ -23,11 +23,15 @@ async function api(entity,method='GET',data){
  return res.json();
 }
 async function refresh(){
- try{notice('טוען נתונים…');const [clients,orders]=await Promise.all([api('clients'),api('orders')]);state.clients=clients.items;state.orders=orders.items;renderClients();renderOrders();notice('הנתונים מעודכנים');}
+ try{notice('טוען נתונים…');const [clients,orders]=await Promise.all([api('clients'),api('orders')]);state.clients=clients.items;state.orders=orders.items;renderClients();renderOrders();notice(clients.items.length===50 || orders.items.length===50?'מוצגות עד 50 רשומות מכל סוג. ייתכן שיש רשומות נוספות.':'הנתונים מעודכנים');}
  catch(e){state.clients=[];state.orders=[];renderClients();renderOrders();notice(e.message,true);}
 }
 function field(label,name,type='text',required=false){
  const wrap=document.createElement('label');wrap.textContent=label;const input=document.createElement('input');input.name=name;input.type=type;input.required=required;input.maxLength=name==='notes'?4000:200;wrap.append(input);return wrap;
+}
+function longField(label,name){
+ const wrap=document.createElement('label');wrap.textContent=label;
+ const input=document.createElement('textarea');input.name=name;input.maxLength=4000;input.rows=3;wrap.append(input);return wrap;
 }
 function select(label,name,options){
  const wrap=document.createElement('label');wrap.textContent=label;const input=document.createElement('select');input.name=name;for(const [value,title] of options){const opt=document.createElement('option');opt.value=value;opt.textContent=title;input.append(opt);}wrap.append(input);return wrap;
@@ -37,9 +41,9 @@ function openEditor(entity){
  $('editor-title').textContent=entity==='clients'?'לקוח חדש':'הזמנה חדשה';
  $('editor-form').dataset.entity=entity;const fields=$('editor-fields');fields.replaceChildren();
  if(entity==='clients'){
-  fields.append(field('שם *','display_name','text',true),field('חברה','company'),field('אימייל','email','email'),field('טלפון','phone','tel'),select('סטטוס','status',[['lead','מתעניין'],['active','פעיל']]));
+  fields.append(field('שם *','display_name','text',true),field('חברה','company'),field('אימייל','email','email'),field('טלפון','phone','tel'),longField('הערות','notes'),select('סטטוס','status',[['lead','מתעניין'],['active','פעיל']]));
  }else{
-  fields.append(select('לקוח','client_id',state.clients.map(c=>[c.id,c.display_name])),field('כותרת ההזמנה *','title','text',true),field('סכום בשקלים','amount_ils','number'),select('סטטוס','status',[['draft','טיוטה'],['quoted','הצעת מחיר'],['approved','אושר'],['in_progress','בטיפול']]));
+  fields.append(select('לקוח','client_id',state.clients.map(c=>[c.id,c.display_name])),field('כותרת ההזמנה *','title','text',true),longField('תיאור ההזמנה','description'),field('סכום בשקלים','amount_ils','number'),select('סטטוס','status',[['draft','טיוטה'],['quoted','הצעת מחיר'],['approved','אושר'],['in_progress','בטיפול']]));
   const amount=fields.querySelector('[name=amount_ils]');amount.min='0';amount.step='0.01';amount.value='0';
  }
  $('editor').showModal();
