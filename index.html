@@ -253,9 +253,9 @@
       if(!j || typeof j.version!=='string' || !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(j.version) || j.version.length>32) return;
       document.querySelectorAll('[data-rapido-version]').forEach(function(el){
         el.textContent=(el.dataset.prefix||'')+j.version;
-        el.title='גרסה יציבה עדכנית';
+        el.title='גרסה יציבה שאומתה';
       });
-      document.getElementById('rapido-version-label').textContent='גרסה יציבה';
+      document.getElementById('rapido-version-label').textContent='גרסה יציבה שאומתה';
     }).catch(function(){ /* retain the visibly labelled last-known version */ });
 })();
 (function(){

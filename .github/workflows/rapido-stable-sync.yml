@@ -1,0 +1,42 @@
+name: Sync Rapido public stable version
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/rapido-stable-sync.yml'
+      - 'functions/_lib/rapido-release.mjs'
+      - 'scripts/sync-rapido-release.mjs'
+      - 'tests/rapido-release.test.mjs'
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rapido-stable-sync
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # reviewed v4.4.0
+      - name: Test read-only snapshot and synchronization contract
+        run: node --test tests/rapido-release.test.mjs
+      - name: Fetch and validate stable release metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/sync-rapido-release.mjs
+      - name: Commit only an updated stable snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- rapido-release.json; then exit 0; fi
+          test "$(git diff --name-only)" = "rapido-release.json"
+          git add -- rapido-release.json
+          test "$(git diff --cached --name-only)" = "rapido-release.json"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Sync verified Rapido stable metadata'
+          git push origin HEAD:main
