@@ -47,7 +47,20 @@ test('appointment API secures writes and persists across a fresh SQLite connecti
   const list=await call('GET');
   assert.equal(list.headers.get('cache-control'),'no-store');
   assert.deepEqual((await list.json()).items,[{id:saved.id,...slot,client_name:'לקוח בדיקה'}]);
-  assert.equal((await call('PATCH',slot)).status,405);
+  const moved={id:saved.id,local_date:'2028-03-01',local_time:'09:00'};
+  assert.equal((await call('PATCH',moved,{cookie:''})).status,404);
+  assert.equal((await call('PATCH',moved,{origin:'https://other.example'})).status,403);
+  assert.equal((await call('PATCH',moved,{'x-crm':'0'})).status,403);
+  assert.equal((await call('PATCH',{...moved,client_id:id})).status,400);
+  assert.equal((await call('PATCH',{...moved,local_time:'24:00'})).status,400);
+  assert.equal((await call('PATCH',{...moved,id:'22222222-2222-4222-8222-222222222222'})).status,404);
+  const original=db.prepare('SELECT client_id,created_at FROM crm_appointments WHERE id=?').get(saved.id);
+  const patch=await call('PATCH',moved);
+  assert.equal(patch.status,200);
+  assert.deepEqual(await patch.json(),moved);
+  db.close();db=new DatabaseSync(path);
+  assert.deepEqual((await (await call('GET')).json()).items,[{...moved,client_id:id,client_name:'לקוח בדיקה'}]);
+  assert.deepEqual(db.prepare('SELECT client_id,created_at FROM crm_appointments WHERE id=?').get(saved.id),original);
   assert.throws(()=>db.prepare('DELETE FROM crm_clients WHERE id=?').run(id),/FOREIGN KEY/);
  }finally{db.close();rmSync(dir,{force:true,recursive:true});}
 });

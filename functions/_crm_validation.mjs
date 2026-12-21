@@ -47,15 +47,30 @@ export function validateOrder(input) {
  return {ok:true,value:{client_id,title,description,status,amount_agorot:amount}};
 }
 
+function validateAppointmentSlot(local_date,local_time) {
+ if (typeof local_date!=='string' || !/^\d{4}-\d{2}-\d{2}$/.test(local_date) || local_date<'0001-01-01') return {ok:false,error:'invalid_date'};
+ const date=new Date(local_date+'T00:00:00Z');
+ if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0,10)!==local_date) return {ok:false,error:'invalid_date'};
+ if (typeof local_time!=='string' || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(local_time)) return {ok:false,error:'invalid_time'};
+ return {ok:true,value:{local_date,local_time}};
+}
+
 export function validateAppointment(input) {
  if (!input || typeof input !== 'object' || Array.isArray(input) ||
      Object.keys(input).length!==3 ||
      !['client_id','local_date','local_time'].every(key=>Object.hasOwn(input,key))) return {ok:false,error:'invalid_body'};
  const {client_id,local_date,local_time}=input;
  if (typeof client_id!=='string' || !uuid.test(client_id)) return {ok:false,error:'invalid_client_id'};
- if (typeof local_date!=='string' || !/^\d{4}-\d{2}-\d{2}$/.test(local_date) || local_date<'0001-01-01') return {ok:false,error:'invalid_date'};
- const date=new Date(local_date+'T00:00:00Z');
- if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0,10)!==local_date) return {ok:false,error:'invalid_date'};
- if (typeof local_time!=='string' || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(local_time)) return {ok:false,error:'invalid_time'};
- return {ok:true,value:{client_id,local_date,local_time}};
+ const slot=validateAppointmentSlot(local_date,local_time);
+ return slot.ok ? {ok:true,value:{client_id,...slot.value}} : slot;
+}
+
+export function validateAppointmentReschedule(input) {
+ if (!input || typeof input !== 'object' || Array.isArray(input) ||
+     Object.keys(input).length!==3 ||
+     !['id','local_date','local_time'].every(key=>Object.hasOwn(input,key))) return {ok:false,error:'invalid_body'};
+ const {id,local_date,local_time}=input;
+ if (typeof id!=='string' || !uuid.test(id)) return {ok:false,error:'invalid_appointment_id'};
+ const slot=validateAppointmentSlot(local_date,local_time);
+ return slot.ok ? {ok:true,value:{id,...slot.value}} : slot;
 }

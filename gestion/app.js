@@ -23,7 +23,10 @@ function renderAppointments(){
  for(const a of state.appointments){
   const tr=document.createElement('tr');cell(tr,a.client_name);
   const date=cell(tr,a.local_date.split('-').reverse().join('/'));date.dir='ltr';
-  const time=cell(tr,a.local_time);time.dir='ltr';body.append(tr);
+  const time=cell(tr,a.local_time);time.dir='ltr';
+  const edit=document.createElement('button');edit.type='button';edit.className='status-edit';edit.dir='rtl';
+  edit.textContent='שינוי מועד';edit.setAttribute('aria-label',edit.textContent+': '+a.client_name+' '+a.local_date+' '+a.local_time);
+  edit.addEventListener('click',()=>openAppointmentEditor(a));time.append(edit);body.append(tr);
  }
 }
 async function refreshAppointments(){
@@ -65,6 +68,19 @@ function openStatusEditor(order){
  $('editor-fields').replaceChildren(field);
  $('editor').showModal();
 }
+function openAppointmentEditor(appointment){
+ const form=$('editor-form');
+ $('editor-title').textContent='שינוי מועד: '+appointment.client_name;
+ $('editor-error').textContent='';
+ form.dataset.entity='appointment-reschedule';
+ form.dataset.appointmentId=appointment.id;
+ const date=field('תאריך *','local_date','date',true);
+ const time=field('שעה (ישראל) *','local_time','time',true);
+ date.querySelector('input').value=appointment.local_date;
+ time.querySelector('input').value=appointment.local_time;
+ $('editor-fields').replaceChildren(date,time);
+ $('editor').showModal();
+}
 function openEditor(entity){
  $('editor-error').textContent='';
  delete $('editor-form').dataset.orderId;
@@ -96,7 +112,7 @@ $('editor-form').addEventListener('submit',async event=>{
  event.preventDefault();const form=event.currentTarget;const entity=form.dataset.entity;const data=Object.fromEntries(new FormData(form));$('editor-error').textContent='';
  if(entity==='orders'){const amount=Number(data.amount_ils);if(!Number.isFinite(amount)||amount<0||!Number.isSafeInteger(Math.round(amount*100))||Math.abs(amount*100-Math.round(amount*100))>1e-6){notice('סכום לא תקין',true);return;}data.amount_agorot=Math.round(amount*100);delete data.amount_ils;}
  const submit=form.querySelector('[type=submit]');submit.disabled=true;
- try{if(entity==='order-status')await api('orders','PATCH',{id:form.dataset.orderId,status:data.status});else await api(entity,'POST',data);$('editor').close();form.reset();if(entity==='appointments')await refreshAppointments();else await refresh();}
+ try{if(entity==='order-status')await api('orders','PATCH',{id:form.dataset.orderId,status:data.status});else if(entity==='appointment-reschedule')await api('appointments','PATCH',{id:form.dataset.appointmentId,local_date:data.local_date,local_time:data.local_time});else await api(entity,'POST',data);$('editor').close();form.reset();if(entity==='appointments'||entity==='appointment-reschedule')await refreshAppointments();else await refresh();}
  catch(e){$('editor-error').textContent=e.message;}
  finally{submit.disabled=false;}
 });

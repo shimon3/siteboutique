@@ -1,4 +1,4 @@
-import {validateClient, validateOrder, validateOrderStatus, validateAppointment} from './_crm_validation.mjs';
+import {validateClient, validateOrder, validateOrderStatus, validateAppointment, validateAppointmentReschedule} from './_crm_validation.mjs';
 
 const json = (body,status=200)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
 const validWriteOrigin = request => request.headers.get('origin') === new URL(request.url).origin;
@@ -7,7 +7,7 @@ export async function handleCrmCollection(request,env,entity) {
  // Direct calls to a Pages Function must also be independently authorized.
  if (!['clients','orders','appointments'].includes(entity)) return json({error:'not_found'},404);
  if (!env.CRM_DB || !env.ADMIN_COOKIE_SECRET) return json({error:'unavailable'},503);
- if (!['GET','POST'].includes(request.method) && !(entity==='orders' && request.method==='PATCH')) return json({error:'method_not_allowed'},405);
+ if (!['GET','POST'].includes(request.method) && !(['orders','appointments'].includes(entity) && request.method==='PATCH')) return json({error:'method_not_allowed'},405);
  const {readSession} = await import('./_admin_gate.js');
  const {sameSite} = await import('./_auth.js');
  const session = await readSession(request,env);
@@ -28,6 +28,13 @@ export async function handleCrmCollection(request,env,entity) {
   if (raw.length>16000) return json({error:'payload_too_large'},413);
   let input;
   try {input=JSON.parse(raw);}catch{return json({error:'invalid_json'},400);}
+  if (request.method==='PATCH' && entity==='appointments') {
+   const validated=validateAppointmentReschedule(input);
+   if (!validated.ok) return json({error:validated.error},400);
+   const {id,local_date,local_time}=validated.value;
+   const updated=await env.CRM_DB.prepare('UPDATE crm_appointments SET local_date=?,local_time=? WHERE id=? RETURNING id,local_date,local_time').bind(local_date,local_time,id).first();
+   return updated ? json(updated) : json({error:'appointment_not_found'},404);
+  }
   if (request.method==='PATCH') {
    const validated=validateOrderStatus(input);
    if (!validated.ok) return json({error:validated.error},400);
