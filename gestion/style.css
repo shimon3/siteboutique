@@ -4,3 +4,24 @@
 @media(max-width:650px){.tabs{gap:.25rem}.tabs button{flex:1;min-width:0;padding-inline:.45rem}}
 
 #appointments-history{margin-top:1rem}#appointments-history summary{cursor:pointer;padding:.7rem 0;font-weight:700}.appointment-actions{display:flex;flex-wrap:wrap;gap:.3rem}.appointment-actions .status-edit{white-space:normal;margin-top:.3rem}.appointment-cancelled{display:block;color:#8a3434;font-size:.9rem}#appointments-panel td:first-child{white-space:normal;overflow-wrap:anywhere}
+
+/* Keep all order columns visible on phones without changing desktop tables. */
+@media (max-width: 650px) {
+  #orders-panel table { table-layout: fixed; }
+  #orders-panel :is(th, td) {
+    padding: .65rem .35rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #orders-panel th:nth-child(1) { width: 38%; }
+  #orders-panel th:nth-child(2) { width: 23%; }
+  #orders-panel th:nth-child(3) { width: 19%; }
+  #orders-panel th:nth-child(4) { width: 20%; }
+  #orders-panel .status-edit {
+    max-width: 100%;
+    min-height: 44px;
+    padding-inline: .35rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
