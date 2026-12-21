@@ -6,6 +6,7 @@ const validWriteOrigin = request => request.headers.get('origin') === new URL(re
 export async function handleCrmCollection(request,env,entity) {
  // Defense in depth: middleware must authorize the session before calling this handler.
  // Direct calls to a Pages Function must also be independently authorized.
+ if (entity!=='clients' && entity!=='orders') return json({error:'not_found'},404);
  if (!env.CRM_DB || !env.ADMIN_COOKIE_SECRET) return json({error:'unavailable'},503);
  if (!allowed.includes(request.method)) return json({error:'method_not_allowed'},405);
  const {readSession} = await import('./_admin_gate.js');
