@@ -7,6 +7,9 @@ import {handleLogin, sameSite} from './_auth.js';
 // La seule entrée est le chemin secret ADMIN_ENTRY_PATH (variable Cloudflare, jamais dans le dépôt).
 // Ce chemin demande l'e-mail, le mot de passe puis le code de l'application d'authentification (MFA).
 const HIDDEN = ['/admin', '/api/admin'];
+// CRM routes require an existing MFA admin session and an isolated CRM_DB binding.
+// Never allow Pages to serve /gestion or /api/crm to unauthenticated visitors.
+const CRM_RESERVED = ['/gestion', '/api/crm'];
 const SESSION_TTL = 7 * 24 * 3600; // une connexion complète (mot de passe + code) tous les 7 jours
 
 // Fichiers du dépôt qui ne font pas partie du site.
@@ -25,6 +28,25 @@ async function originalOnRequest(context) {
       const cookie = await issueSession(env, 'admin-mfa', SESSION_TTL);
       return cookie ? redirect('/admin/', cookie) : notFound(request, env);
     });
+  }
+
+  // CRM is owner-only in MVP; absence of a dedicated D1 binding keeps it closed.
+  if (underPrefix(path, CRM_RESERVED)) {
+    if (!env.CRM_DB) return notFound(request, env);
+    const session = await readSession(request, env);
+    if (!session || session.who !== 'admin-mfa') return notFound(request, env);
+    const isApi = underPrefix(path, ['/api/crm']);
+    if (isApi && !['GET', 'HEAD'].includes(request.method)) {
+      if (request.headers.get('x-crm') !== '1' || request.headers.get('origin') !== url.origin || !sameSite(request)) {
+        return new Response('Forbidden', {status: 403, headers: {'cache-control': 'no-store'}});
+      }
+    }
+    const res = await context.next();
+    const out = new Response(res.body, res);
+    out.headers.set('cache-control', 'no-store');
+    out.headers.set('x-robots-tag', 'noindex, nofollow');
+    out.headers.set('x-content-type-options', 'nosniff');
+    return out;
   }
 
   // Zones cachées

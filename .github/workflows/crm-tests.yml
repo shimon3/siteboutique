@@ -1,0 +1,24 @@
+name: CRM checks
+on:
+  pull_request:
+    paths:
+      - 'functions/_middleware.js'
+      - 'functions/_crm_*'
+      - 'functions/api/crm/**'
+      - 'gestion/**'
+      - 'migrations/**'
+      - 'tests/**'
+      - '.github/workflows/crm-tests.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  node-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run repository tests
+        run: node --test tests/*.test.mjs
