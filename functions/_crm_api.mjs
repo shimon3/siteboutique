@@ -1,0 +1,44 @@
+import {validateClient, validateOrder} from './_crm_validation.mjs';
+
+const json = (body,status=200)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
+const allowed = ['GET','POST'];
+export async function handleCrmCollection(request,env,entity) {
+ // Defense in depth: middleware must authorize the session before calling this handler.
+ // Direct calls to a Pages Function must also be independently authorized.
+ if (!env.CRM_DB || !env.ADMIN_COOKIE_SECRET) return json({error:'unavailable'},503);
+ if (!allowed.includes(request.method)) return json({error:'method_not_allowed'},405);
+ const {readSession} = await import('./_admin_gate.js');
+ const {sameSite} = await import('./_auth.js');
+ const session = await readSession(request,env);
+ if (!session || session.who!=='admin-mfa') return json({error:'not_found'},404);
+ if (request.method==='POST' && (!sameSite(request) || request.headers.get('x-crm')!=='1' || request.headers.get('content-type')?.split(';')[0]?.trim()!=='application/json')) return json({error:'forbidden'},403);
+ try {
+  if (request.method==='GET') {
+   const limit=50;
+   const query=entity==='clients'
+    ? 'SELECT id,display_name,email,phone,company,status,created_at,updated_at FROM crm_clients ORDER BY created_at DESC,id DESC LIMIT ?'
+    : 'SELECT id,client_id,title,status,amount_agorot,currency,created_at,updated_at FROM crm_orders ORDER BY created_at DESC,id DESC LIMIT ?';
+   const result=await env.CRM_DB.prepare(query).bind(limit).all();
+   return json({items:result.results??[]});
+  }
+  const raw=await request.text();
+  if (raw.length>16000) return json({error:'payload_too_large'},413);
+  let input;
+  try {input=JSON.parse(raw);}catch{return json({error:'invalid_json'},400);}
+  const validated=entity==='clients'?validateClient(input):validateOrder(input);
+  if (!validated.ok) return json({error:validated.error},400);
+  const id=crypto.randomUUID();
+  const v=validated.value;
+  if (entity==='clients') {
+   await env.CRM_DB.prepare('INSERT INTO crm_clients(id,display_name,email,phone,company,notes,status) VALUES(?,?,?,?,?,?,?)').bind(id,v.display_name,v.email,v.phone,v.company,v.notes,v.status).run();
+  } else {
+   const found=await env.CRM_DB.prepare('SELECT id FROM crm_clients WHERE id=?').bind(v.client_id).first();
+   if (!found) return json({error:'client_not_found'},404);
+   await env.CRM_DB.prepare('INSERT INTO crm_orders(id,client_id,title,description,status,amount_agorot) VALUES(?,?,?,?,?,?)').bind(id,v.client_id,v.title,v.description,v.status,v.amount_agorot).run();
+  }
+  return json({id},201);
+ } catch {
+  // Do not disclose D1 details or customer information.
+  return json({error:'internal_error'},500);
+ }
+}
