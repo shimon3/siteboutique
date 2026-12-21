@@ -1,44 +1,17 @@
-# Shmuel Digital CRM — development specification
+# Shmuel Digital CRM
 
-Status: **development only**. No production database, Pages deployment or payments.
+The first release is an owner-only pilot. Use synthetic records until authenticated access, deployment isolation, and the ongoing backup process have been confirmed. This does not add a public customer portal, payment, reminder, calendar integration, or notifications.
 
-## Existing site
-- Cloudflare Pages, static Hebrew RTL site with Pages Functions.
-- Existing admin gate: `/admin`, `/api/admin`; cookie signed after password + TOTP.
-- Existing `CONTENT` KV is CMS storage. `SUIVI_TRAFFIC` D1 is traffic analytics; **do not use either for CRM records**.
+## What works
 
-## MVP scope
-1. Clients: lead / active / archived, name, business, email, phone, notes.
-2. Orders: client association, title, description, workflow status, price in agorot.
-3. Private Hebrew RTL workspace under `/gestion/`, API under `/api/crm/`.
-4. Later: quotes, appointments, tasks, documents, payments.
+- Hebrew RTL workspace at `/gestion/`.
+- Clients: list, search and create.
+- Orders: list and create for an existing client; update order status without replacing other fields. Prices are stored in integer agorot.
+- Appointments: list, create, move and cancel. Cancellation preserves the appointment in history. The displayed times use Israel wall-clock time.
+- Three migrations create the dedicated D1 schema. The CRM never uses the CMS `CONTENT` KV or the site analytics database.
 
-## Security gate before any API goes live
-- Middleware now protects `/gestion/` and `/api/crm/` in addition to the existing admin routes. These routes fail closed without a configured `CRM_DB` binding and a valid `admin-mfa` session.
-- Keep middleware and API-handler authorization checks synchronized; both currently require a valid MFA admin session.
-- Prefer dedicated CRM session and explicit role model, not simply relying on hidden URLs.
-- Mutations require an explicit matching `Origin`, `x-crm: 1`, and JSON content type; use parameterized D1 queries.
-- Validate all input; redact sensitive data from logs; set no-store and noindex.
-- Ensure Pages preview environments have isolated D1 bindings and secrets.
-- Do not expose client PII in public assets, source, preview logs or tests.
+## Access and data
 
-## Proposed Cloudflare bindings
-`CRM_DB`: **new, separate D1 database**, not `SUIVI_TRAFFIC`.
-Do not create or bind production resources until review.
+The workspace and APIs require the dedicated `CRM_DB` binding and an existing owner MFA session. API writes require matching origin, the CRM header, and JSON. Private responses are not indexed or cached. Preview and production must remain on separate databases. Never copy preview records, private links, secrets or production customer information into the repository.
 
-## Data model
-Migration `migrations/0001_crm.sql` defines clients and orders. IDs generated server-side as UUIDs; money stored in integer agorot. Never trust a client-supplied role or price without authorization.
-
-## Implemented in draft PR #3
-- Hidden MFA-protected CRM workspace at `/gestion/`.
-- Authenticated list/create API for clients and orders, with input validation. **Update/delete are not yet implemented.**
-- Hebrew RTL UI with client search, order list and creation dialogs.
-- GitHub Actions tests for middleware, API, input validation and SQLite constraints.
-
-## Outstanding release checks
-- Test a disposable Cloudflare D1 binding in an isolated Pages environment, not the production database.
-- Verify end-to-end MFA, database persistence, authorization and browser flows.
-- Review backup/rollback strategy and production binding configuration.
-- Keep PR #3 in draft; do not merge or deploy without approval.
-
-See [D1-TESTING.md](D1-TESTING.md) for the isolated validation plan.
+See [D1-TESTING.md](D1-TESTING.md) for completed and repeatable verification, and [MISE-EN-SERVICE.md](MISE-EN-SERVICE.md) for deployment and rollback.
