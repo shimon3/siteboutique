@@ -37,7 +37,7 @@ async function originalOnRequest(context) {
     if (!session || session.who !== 'admin-mfa') return notFound(request, env);
     const isApi = underPrefix(path, ['/api/crm']);
     if (isApi && !['GET', 'HEAD'].includes(request.method)) {
-      if (request.headers.get('x-crm') !== '1' || !sameSite(request)) {
+      if (request.headers.get('x-crm') !== '1' || request.headers.get('origin') !== url.origin || !sameSite(request)) {
         return new Response('Forbidden', {status: 403, headers: {'cache-control': 'no-store'}});
       }
     }
