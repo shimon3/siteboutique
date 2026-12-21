@@ -22,3 +22,9 @@ test('order validation rejects negative, fractional and nonnumeric prices',()=>{
   assert.equal(validateOrder({client_id:uuid,title:'Support',amount_agorot}).ok,false);
  }
 });
+
+test('order validation rejects malformed UUID identifiers',()=>{
+ for(const client_id of ['-'.repeat(36),'a'.repeat(36),'123e4567e89b42d3a456426614174000','123e4567-e89b-42d3-0456-426614174000','123e4567-e89b-02d3-a456-426614174000']){
+  assert.equal(validateOrder({client_id,title:'Support'}).ok,false,client_id);
+ }
+});
