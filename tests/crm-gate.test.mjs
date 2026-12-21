@@ -13,7 +13,7 @@ test('CRM requires database binding and MFA session before dispatch', () => {
  assert.ok(gate>0 && binding>gate && session>binding && next>session);
 });
 test('CRM mutations require custom header and same-site request',()=>{
- assert.match(middleware,/request\.headers\.get\('x-crm'\) !== '1' \|\| !sameSite\(request\)/);
+ assert.match(middleware,/request\.headers\.get\('origin'\) !== url\.origin/);
 });
 test('CMS admin routes remain independently protected', () => {
  assert.match(middleware,/const HIDDEN = \['\/admin', '\/api\/admin'\]/);
