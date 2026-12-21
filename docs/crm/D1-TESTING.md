@@ -20,7 +20,7 @@ Once a **separate, isolated** Pages preview URL exists, run:
 CRM_TEST_URL=https://your-isolated-preview.example node scripts/crm-preview-smoke.mjs
 ```
 
-The script sends only anonymous GET requests to `/gestion/`, `/api/crm/clients` and `/api/crm/orders`, expecting HTTP 404. It refuses the production `shmueldigital.com` hostname and non-HTTPS URLs. It does **not** create a database, deploy, authenticate, or write records. Use a dedicated preview hostname, never a production alias.
+The script sends only anonymous GET requests to `/gestion/`, `/api/crm/clients` and the order and appointment APIs, expecting HTTP 404 or the public landing page used for masking. It refuses the production `shmueldigital.com` hostname and non-HTTPS URLs. It does **not** create a database, deploy, authenticate, or write records. Use a dedicated preview hostname, never a production alias.
 
 ## What is already covered
 
