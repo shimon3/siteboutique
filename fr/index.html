@@ -11,10 +11,21 @@
 <link href="https://shmueldigital.com/" hreflang="he" rel="alternate"/>
 <link href="https://shmueldigital.com/fr/" hreflang="fr" rel="alternate"/>
 <link href="https://shmueldigital.com/" hreflang="x-default" rel="alternate"/>
+<meta content="website" property="og:type"/>
+<meta content="ShmuelDigital" property="og:site_name"/>
+<meta content="fr_FR" property="og:locale"/>
+<meta content="Informatique et sites web, en français | ShmuelDigital" property="og:title"/>
+<meta content="Dépannage, réseau et sites pour les commerces et indépendants de Kiryat Malakhi et sa région. Vous parlez directement à Samuel." property="og:description"/>
+<meta content="https://shmueldigital.com/fr/" property="og:url"/>
+<meta content="https://shmueldigital.com/images/partage-fr.png" property="og:image"/>
+<meta content="1200" property="og:image:width"/>
+<meta content="630" property="og:image:height"/>
+<meta content="ShmuelDigital : informatique et sites web en français" property="og:image:alt"/>
+<meta content="summary_large_image" name="twitter:card"/>
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&amp;family=Assistant:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
-<link href="/css/style.css?v=8" rel="stylesheet"/>
+<link href="/css/style.css?v=9" rel="stylesheet"/>
 <link href="/images/favicon.svg?v=2" rel="icon" type="image/svg+xml"/>
 <style>
 /* Sens de lecture gauche-droite : la feuille commune est écrite pour l'hébreu. */
@@ -146,7 +157,8 @@ th,td{text-align:left}
 <div class="wrap">
 <h2>Contact</h2>
 <p>Le plus rapide, c’est un message WhatsApp avec quelques mots sur votre besoin. Vous pouvez aussi laisser vos coordonnées ici, je vous recontacte.</p>
-<form action="https://api.web3forms.com/submit" class="form" id="contact-form" method="POST">
+<form action="https://api.web3forms.com/submit" class="form" data-fail="L’envoi n’a pas marché. Écrivez-moi sur WhatsApp ou à info@shmueldigital.com." data-ok="Merci, votre message est envoyé. Je vous réponds rapidement." data-sending="Envoi…" id="contact-form" method="POST">
+<input aria-hidden="true" autocomplete="off" hidden="" name="botcheck" tabindex="-1" type="checkbox"/>
 <input name="access_key" type="hidden" value="55f306a2-8c43-4893-bac7-68bee7ed9bd3"/>
 <input name="subject" type="hidden" value="Nouvelle demande, page française de shmueldigital.com"/>
 <input name="from_name" type="hidden" value="shmueldigital.com"/>
@@ -156,6 +168,7 @@ th,td{text-align:left}
 </div>
 <label>E‑mail (facultatif)<input autocomplete="email" name="email" type="email"/></label>
 <label>De quoi avez‑vous besoin ?<textarea name="message" required="" rows="4"></textarea></label>
+<p class="form-note">Vos coordonnées servent uniquement à vous recontacter.</p>
 <button class="btn btn-wa" type="submit">Envoyer</button>
 <p aria-live="polite" class="form-status" role="status"></p>
 </form>
@@ -170,20 +183,6 @@ th,td{text-align:left}
 <footer>
 <div class="wrap">© 2026 ShmuelDigital · Samuel Bentouza · Kiryat Malakhi</div>
 </footer>
-<script>
-(function(){
-  var f=document.getElementById('contact-form'),st=f.querySelector('.form-status'),btn=f.querySelector('button');
-  var fail='L’envoi n’a pas marché. Écrivez-moi sur WhatsApp ou à info@shmueldigital.com.';
-  f.addEventListener('submit',function(e){
-    e.preventDefault();
-    btn.disabled=true; st.textContent='Envoi…';
-    fetch(f.action,{method:'POST',body:new FormData(f),headers:{'Accept':'application/json'}})
-      .then(function(r){return r.json()})
-      .then(function(j){if(j.success){f.reset(); st.textContent='Merci, votre message est envoyé. Je vous réponds rapidement.';}else{st.textContent=fail;}})
-      .catch(function(){st.textContent=fail;})
-      .finally(function(){btn.disabled=false;});
-  });
-})();
-</script>
+<script defer src="/js/contact.js?v=1"></script>
 </body>
 </html>

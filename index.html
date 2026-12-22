@@ -11,10 +11,21 @@
 <link href="https://shmueldigital.com/" hreflang="he" rel="alternate"/>
 <link href="https://shmueldigital.com/fr/" hreflang="fr" rel="alternate"/>
 <link href="https://shmueldigital.com/" hreflang="x-default" rel="alternate"/>
+<meta content="website" property="og:type"/>
+<meta content="ShmuelDigital" property="og:site_name"/>
+<meta content="he_IL" property="og:locale"/>
+<meta content="ShmuelDigital | תוכנות, מחשוב ואתרים לעסקים" property="og:title"/>
+<meta content="תמיכת מחשוב, תוכנות ואתרים לעסקים קטנים בקריית מלאכי והסביבה. מדברים ישירות עם שמואל." property="og:description"/>
+<meta content="https://shmueldigital.com/" property="og:url"/>
+<meta content="https://shmueldigital.com/images/partage-he.png" property="og:image"/>
+<meta content="1200" property="og:image:width"/>
+<meta content="630" property="og:image:height"/>
+<meta content="ShmuelDigital: תוכנות, מחשוב ואתרים לעסקים" property="og:image:alt"/>
+<meta content="summary_large_image" name="twitter:card"/>
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&amp;family=Assistant:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
-<link href="css/style.css?v=8" rel="stylesheet"/>
+<link href="css/style.css?v=9" rel="stylesheet"/>
 <link href="images/favicon.svg?v=2" rel="icon" type="image/svg+xml"/>
 </head>
 <body>
@@ -221,7 +232,8 @@
 <div class="wrap">
 <h2 data-k="contact.01" data-sec="יצירת קשר">יצירת קשר</h2>
 <p data-k="contact.02" data-sec="יצירת קשר">הכי מהיר: הודעה בוואטסאפ עם כמה מילים על מה צריך. אפשר גם להשאיר פרטים כאן ואחזור אליכם.</p>
-<form action="https://api.web3forms.com/submit" class="form" id="contact-form" method="POST">
+<form action="https://api.web3forms.com/submit" class="form" data-fail="משהו לא עבד. אפשר לשלוח וואטסאפ או מייל ל‑info@shmueldigital.com" data-ok="תודה, ההודעה נשלחה. אחזור אליכם בהקדם." data-sending="שולח…" id="contact-form" method="POST">
+<input aria-hidden="true" autocomplete="off" hidden="" name="botcheck" tabindex="-1" type="checkbox"/>
 <!-- מפתח Web3Forms (ציבורי, מותר שיופיע בקוד). כל עוד זה REPLACE_ME, הטופס פותח מייל רגיל. -->
 <input name="access_key" type="hidden" value="55f306a2-8c43-4893-bac7-68bee7ed9bd3"/>
 <input name="subject" type="hidden" value="פנייה חדשה מהאתר shmueldigital.com"/>
@@ -232,6 +244,7 @@
 </div>
 <label>מייל (לא חובה)<input autocomplete="email" dir="ltr" name="email" type="email"/></label>
 <label>במה אפשר לעזור<textarea name="message" required="" rows="4"></textarea></label>
+<p class="form-note">הפרטים ישמשו רק כדי לחזור אליכם.</p>
 <button class="btn btn-wa" type="submit">שליחה</button>
 <p aria-live="polite" class="form-status" role="status"></p>
 </form>
@@ -249,6 +262,7 @@
 <footer>
 <div class="wrap">© 2026 ShmuelDigital · שמואל בנטוזה · קריית מלאכי</div>
 </footer>
+<script defer src="/js/contact.js?v=1"></script>
 <script>
 (function(){
   // The release link works even if this read-only version check is unavailable.
@@ -262,28 +276,6 @@
       });
       document.getElementById('rapido-version-label').textContent='גרסה יציבה שאומתה';
     }).catch(function(){ /* retain the visibly labelled last-known version */ });
-})();
-(function(){
-  var f=document.getElementById('contact-form'); if(!f) return;
-  var st=f.querySelector('.form-status'), btn=f.querySelector('button');
-  f.addEventListener('submit',function(e){
-    e.preventDefault();
-    var d=new FormData(f);
-    if(d.get('access_key')==='REPLACE_ME'){
-      var body='שם: '+d.get('name')+'\nטלפון: '+d.get('phone')+'\nמייל: '+(d.get('email')||'')+'\n\n'+d.get('message');
-      location.href='mailto:info@shmueldigital.com?subject='+encodeURIComponent(d.get('subject'))+'&body='+encodeURIComponent(body);
-      return;
-    }
-    btn.disabled=true; st.textContent='שולח…';
-    fetch(f.action,{method:'POST',body:d,headers:{'Accept':'application/json'}})
-      .then(function(r){return r.json()})
-      .then(function(j){
-        if(j.success){f.reset(); st.textContent='תודה, ההודעה נשלחה. אחזור אליכם בהקדם.';}
-        else{st.textContent='משהו לא עבד. אפשר לשלוח וואטסאפ או מייל ל‑info@shmueldigital.com';}
-      })
-      .catch(function(){st.textContent='משהו לא עבד. אפשר לשלוח וואטסאפ או מייל ל‑info@shmueldigital.com';})
-      .finally(function(){btn.disabled=false;});
-  });
 })();
 </script>
 </body>

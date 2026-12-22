@@ -102,6 +102,7 @@ footer{background:var(--ink);color:#9c978d;font-size:14px;padding:18px 0;border-
 .form input:focus,.form textarea:focus{outline:2px solid #9db8d9;outline-offset:1px}
 .form button{justify-self:start;cursor:pointer}
 .form button:disabled{opacity:.6;cursor:default}
+.form-note{margin:0;font-size:15px;opacity:.8;color:#f4f1ea}
 .form-status{min-height:1.4em;margin:0;color:#f4f1ea}
 .contact .alt{margin-top:18px}
 @media (max-width:760px){.form .row{grid-template-columns:1fr}}

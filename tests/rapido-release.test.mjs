@@ -62,7 +62,7 @@ test('synchronizer writes only a newer validated snapshot; outage and beta prese
   }finally{await rm(dir,{recursive:true,force:true});}
 });
 test('rendered version fields update safely or preserve the reference version',async()=>{
-  const src=readFileSync(new URL('../index.html',import.meta.url),'utf8').split('<script>')[1].split('(function(){\n  var f=')[0];
+  const src=readFileSync(new URL('../index.html',import.meta.url),'utf8').split('<script>')[1].split('</script>')[0];
   for(const [reply,expected] of [[{version:'1.3.0'},'1.3.0'],[{version:'1.3.0-beta.2'},'1.2.2'],[null,'1.2.2']]){
     const hero={dataset:{prefix:'v'},textContent:'v1.2.2'},card={dataset:{},textContent:'1.2.2'},label={textContent:'reference'};
     vm.runInNewContext(src,{fetch:async()=>({ok:!!reply,json:async()=>reply}),document:{querySelectorAll:()=>[hero,card],getElementById:()=>label}});

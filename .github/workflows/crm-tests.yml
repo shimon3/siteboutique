@@ -2,9 +2,9 @@ name: CRM checks
 on:
   pull_request:
     paths:
-      - 'functions/_middleware.js'
-      - 'functions/_crm_*'
-      - 'functions/api/crm/**'
+      - 'functions/**'
+      - '**/*.html'
+      - 'js/**'
       - 'gestion/**'
       - 'migrations/**'
       - 'tests/**'
