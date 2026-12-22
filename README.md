@@ -170,3 +170,7 @@ Vérification : `node --test tests/*.test.mjs`.
 Leonid Studio : ajout d'une fiche de présentation de la gestion des salles de sport et studios (source : [leoncosher](https://github.com/shimon3/leoncosher)). La fiche reste en préparation et redirige les demandes d'information vers WhatsApp. Aucun lien de démonstration non vérifié, aucune inscription et aucun paiement. Clés CMS : `software.10` à `software.13`.
 
 Exemple e-commerce : Central Kosher, issu du projet de démonstration privé `mendygrocery`. La présentation porte vers le site de démonstration vérifié (`mendygrocery.pages.dev`), explicitement distinct de la boutique officielle et sans commandes/paiements réels. Aucun logo ni visuel de produits tiers n’est recopié dans le catalogue. Clés CMS : `work.12` à `work.15`.
+
+## Formulaire de contact
+
+`js/contact.js` envoie chaque demande par mail (Web3Forms) et à `/api/lead`, qui crée une fiche « מתעניין » dans la gestion privée. Limites : 5 demandes par heure et par adresse IP, 40 par jour au total.
