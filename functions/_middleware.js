@@ -137,6 +137,10 @@ async function suiviRecord(request, env) {
 export async function onRequest(context) {
   const {request,env}=context;
   const url=new URL(request.url);
+  // Old public address: one site, one address. Preview addresses (xxx.pashut-mahshuv.pages.dev) are not affected.
+  if (url.hostname==='pashut-mahshuv.pages.dev' && ['GET','HEAD'].includes(request.method)) {
+    return Response.redirect('https://'+SUIVI_HOST+url.pathname+url.search, 301);
+  }
   const publicHost=url.hostname===SUIVI_HOST || url.hostname==='www.'+SUIVI_HOST;
   if (publicHost && url.pathname==='/suivi-proprietaire') return suiviRoute(request,env,url);
   const response=await originalOnRequest(context);

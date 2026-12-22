@@ -32,3 +32,8 @@
 #editor-fields textarea{width:100%;font:inherit;padding:.7rem;border:1px solid #c4ceda;border-radius:8px}
 @media(max-width:650px){#orders-panel td.amount{font-size:.95rem}}
 #orders-panel td.amount .detail{white-space:pre-line}
+.copy-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:.5rem 0;border-bottom:1px solid #e3e9f0}
+.copy-row small{display:block;color:#526377}
+.copy-row span{overflow-wrap:anywhere}
+.copy-row button{flex:none;margin:0}
+.kabla-link{display:block;margin:1rem 0;padding:.7rem 1rem;border:1px solid #1a5aa8;border-radius:8px;color:#1a5aa8;font-weight:700;text-align:center;text-decoration:none}
