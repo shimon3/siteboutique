@@ -6,9 +6,9 @@ The first release is an owner-only pilot. Use synthetic records until authentica
 
 - Hebrew RTL workspace at `/gestion/`.
 - Clients: list, search, create and edit, including notes. All records are loaded, in pages of 200.
-- Orders: list, create for an existing client and edit (title, description, amount, status); update order status without replacing other fields. The client of an order cannot be changed. An order can be marked as paid with the number of the receipt issued in Kabla; nothing is sent to Kabla. Prices are stored in integer agorot.
+- Orders: list, create for an existing client and edit (title, description, amount, status); update order status without replacing other fields. The client of an order cannot be changed. An order can be marked as paid with the number of the receipt issued in Kabla; with `KABLA_API_KEY` set, the owner can also issue the receipt in Kabla from the order and e-mail it. Prices are stored in integer agorot.
 - Appointments: list, create, move and cancel. Cancellation preserves the appointment in history. The displayed times use Israel wall-clock time.
-- Four migrations create the dedicated D1 schema. The CRM never uses the CMS `CONTENT` KV or the site analytics database.
+- Five migrations create the dedicated D1 schema. The CRM never uses the CMS `CONTENT` KV or the site analytics database.
 
 ## Access and data
 
