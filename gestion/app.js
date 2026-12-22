@@ -6,16 +6,19 @@ const statuses={lead:'מתעניין',active:'פעיל',archived:'בארכיון
 const orderStatuses=['draft','quoted','approved','in_progress','delivered','cancelled'];
 function notice(message,error=false){$('notice').textContent=message;$('notice').classList.toggle('error',error);}
 function cell(tr,value){const td=document.createElement('td');td.textContent=value??'—';tr.append(td);return td;}
+const money=agorot=>new Intl.NumberFormat('he-IL',{style:'currency',currency:'ILS',trailingZeroDisplay:'stripIfInteger'}).format(agorot/100);
+function detail(td,value){if(!value)return;const line=document.createElement('p');line.className='detail';line.dir='auto';line.textContent=value;td.append(line);}
+function rowButton(td,label,name,open){const button=document.createElement('button');button.type='button';button.className='status-edit';button.textContent=label;button.setAttribute('aria-label',label+': '+name);button.addEventListener('click',open);td.append(button);}
 function renderClients(){
  const q=$('client-search').value.trim().toLocaleLowerCase();
  const rows=state.clients.filter(c=>[c.display_name,c.company,c.email].some(v=>(v??'').toLocaleLowerCase().includes(q)));
  const body=$('clients-body');body.replaceChildren();
- for(const c of rows){const tr=document.createElement('tr');for(const v of [c.display_name,c.company,c.email,c.phone,statuses[c.status]??c.status])cell(tr,v);body.append(tr);}
+ for(const c of rows){const tr=document.createElement('tr');const name=cell(tr,c.display_name);detail(name,c.notes);rowButton(name,'עריכה',c.display_name,()=>openEditor('clients',c));for(const v of [c.company,c.email,c.phone,statuses[c.status]??c.status])cell(tr,v);body.append(tr);}
  if(!rows.length){const tr=document.createElement('tr');const td=document.createElement('td');td.colSpan=5;td.textContent='אין לקוחות להצגה';tr.append(td);body.append(tr);}
 }
 function renderOrders(){
  const body=$('orders-body');body.replaceChildren();
- for(const o of state.orders){const tr=document.createElement('tr');const client=state.clients.find(c=>c.id===o.client_id);const title=cell(tr,o.title);const edit=document.createElement('button');edit.type='button';edit.className='status-edit';edit.textContent='שינוי סטטוס';edit.setAttribute('aria-label',edit.textContent+': '+o.title);edit.addEventListener('click',()=>openStatusEditor(o));title.append(edit);for(const v of [client?.display_name??o.client_id,new Intl.NumberFormat('he-IL',{style:'currency',currency:'ILS'}).format(o.amount_agorot/100),statuses[o.status]??o.status])cell(tr,v);body.append(tr);}
+ for(const o of state.orders){const tr=document.createElement('tr');const title=cell(tr,o.title);detail(title,o.description);rowButton(title,'עריכה',o.title,()=>openEditor('orders',o));const edit=document.createElement('button');edit.type='button';edit.className='status-edit';edit.textContent='שינוי סטטוס';edit.setAttribute('aria-label',edit.textContent+': '+o.title);edit.addEventListener('click',()=>openStatusEditor(o));title.append(edit);cell(tr,o.client_name);cell(tr,money(o.amount_agorot)).className='amount';cell(tr,statuses[o.status]??o.status);body.append(tr);}
  if(!state.orders.length){const tr=document.createElement('tr');const td=document.createElement('td');td.colSpan=4;td.textContent='אין הזמנות להצגה';tr.append(td);body.append(tr);}
 }
 function renderAppointments(){
@@ -57,8 +60,13 @@ async function api(entity,method='GET',data){
  if(!res.ok)throw Error(res.status===404?'אין הרשאה או שהמערכת עדיין לא הופעלה':res.status===503?'מסד הנתונים אינו זמין':'הפעולה נכשלה ('+res.status+')');
  return res.json();
 }
+async function all(entity){
+ const items=[];let offset=0;
+ do{const page=await api(entity+(offset?'?offset='+offset:''));items.push(...page.items);offset=page.next;}while(offset);
+ return items;
+}
 async function refresh(){
- try{notice('טוען נתונים…');const [clients,orders]=await Promise.all([api('clients'),api('orders')]);state.clients=clients.items;state.orders=orders.items;renderClients();renderOrders();notice(clients.items.length===50 || orders.items.length===50?'מוצגות עד 50 רשומות מכל סוג. ייתכן שיש רשומות נוספות.':'הנתונים מעודכנים');}
+ try{notice('טוען נתונים…');const [clients,orders]=await Promise.all([all('clients'),all('orders')]);state.clients=clients;state.orders=orders;renderClients();renderOrders();notice('הנתונים מעודכנים');}
  catch(e){state.clients=[];state.orders=[];renderClients();renderOrders();notice(e.message,true);}
 }
 function field(label,name,type='text',required=false){
@@ -113,20 +121,27 @@ function openAppointmentEditor(appointment){
  $('editor-fields').replaceChildren(date,time);
  $('editor').showModal();
 }
-function openEditor(entity){
+function openEditor(entity,record){
  editorLabels();
  $('editor-error').textContent='';
  delete $('editor-form').dataset.orderId;
- if(!state.clients.length&&(entity==='orders'||entity==='appointments')){notice('יש ליצור לקוח קודם',true);return;}
- $('editor-title').textContent=entity==='clients'?'לקוח חדש':entity==='appointments'?'פגישה חדשה':'הזמנה חדשה';
+ delete $('editor-form').dataset.recordId;
+ if(record)$('editor-form').dataset.recordId=record.id;
+ if(!record&&!state.clients.length&&(entity==='orders'||entity==='appointments')){notice('יש ליצור לקוח קודם',true);return;}
+ $('editor-title').textContent=record?'עריכה: '+(record.title??record.display_name):entity==='clients'?'לקוח חדש':entity==='appointments'?'פגישה חדשה':'הזמנה חדשה';
  $('editor-form').dataset.entity=entity;const fields=$('editor-fields');fields.replaceChildren();
  if(entity==='clients'){
-  fields.append(field('שם *','display_name','text',true),field('חברה','company'),field('אימייל','email','email'),field('טלפון','phone','tel'),longField('הערות','notes'),select('סטטוס','status',[['lead','מתעניין'],['active','פעיל']]));
+  fields.append(field('שם *','display_name','text',true),field('חברה','company'),field('אימייל','email','email'),field('טלפון','phone','tel'),longField('הערות','notes'),select('סטטוס','status',['lead','active',...(record?['archived']:[])].map(key=>[key,statuses[key]])));
  }else if(entity==='appointments'){
   fields.append(select('לקוח','client_id',state.clients.map(c=>[c.id,c.display_name])),field('תאריך *','local_date','date',true),field('שעה (ישראל) *','local_time','time',true));
  }else{
-  fields.append(select('לקוח','client_id',state.clients.map(c=>[c.id,c.display_name])),field('כותרת ההזמנה *','title','text',true),longField('תיאור ההזמנה','description'),field('סכום בשקלים','amount_ils','number'),select('סטטוס','status',[['draft','טיוטה'],['quoted','הצעת מחיר'],['approved','אושר'],['in_progress','בטיפול']]));
+  if(!record)fields.append(select('לקוח','client_id',state.clients.map(c=>[c.id,c.display_name])));
+  fields.append(field('כותרת ההזמנה *','title','text',true),longField('תיאור ההזמנה','description'),field('סכום בשקלים','amount_ils','number'),select('סטטוס','status',(record?orderStatuses:orderStatuses.slice(0,4)).map(key=>[key,statuses[key]])));
   const amount=fields.querySelector('[name=amount_ils]');amount.min='0';amount.step='0.01';amount.value='0';
+ }
+ if(record){
+  const values=entity==='orders'?{...record,amount_ils:record.amount_agorot/100}:record;
+  for(const input of fields.querySelectorAll('[name]'))input.value=values[input.name]??'';
  }
  $('editor').showModal();
 }
@@ -143,9 +158,9 @@ $('new-order').addEventListener('click',()=>openEditor('orders'));
 $('cancel').addEventListener('click',()=>$('editor').close());
 $('editor-form').addEventListener('submit',async event=>{
  event.preventDefault();const form=event.currentTarget;const entity=form.dataset.entity;const data=Object.fromEntries(new FormData(form));$('editor-error').textContent='';
- if(entity==='orders'){const amount=Number(data.amount_ils);if(!Number.isFinite(amount)||amount<0||!Number.isSafeInteger(Math.round(amount*100))||Math.abs(amount*100-Math.round(amount*100))>1e-6){notice('סכום לא תקין',true);return;}data.amount_agorot=Math.round(amount*100);delete data.amount_ils;}
+ if(entity==='orders'){const amount=Number(data.amount_ils);if(!Number.isFinite(amount)||amount<0||!Number.isSafeInteger(Math.round(amount*100))||Math.abs(amount*100-Math.round(amount*100))>1e-6){$('editor-error').textContent='סכום לא תקין';return;}data.amount_agorot=Math.round(amount*100);delete data.amount_ils;}
  const submit=form.querySelector('[type=submit]');submit.disabled=true;
- try{if(entity==='order-status')await api('orders','PATCH',{id:form.dataset.orderId,status:data.status});else if(entity==='appointment-reschedule')await api('appointments','PATCH',{id:form.dataset.appointmentId,local_date:data.local_date,local_time:data.local_time});else if(entity==='appointment-cancel')await api('appointments','PATCH',{id:form.dataset.appointmentId,status:'cancelled'});else await api(entity,'POST',data);$('editor').close();form.reset();if(entity==='appointments'||entity==='appointment-reschedule'||entity==='appointment-cancel')await refreshAppointments();else await refresh();}
+ try{if(entity==='order-status')await api('orders','PATCH',{id:form.dataset.orderId,status:data.status});else if(entity==='appointment-reschedule')await api('appointments','PATCH',{id:form.dataset.appointmentId,local_date:data.local_date,local_time:data.local_time});else if(entity==='appointment-cancel')await api('appointments','PATCH',{id:form.dataset.appointmentId,status:'cancelled'});else if(form.dataset.recordId)await api(entity,'PATCH',{id:form.dataset.recordId,...data});else await api(entity,'POST',data);$('editor').close();form.reset();if(entity==='appointments'||entity==='appointment-reschedule'||entity==='appointment-cancel')await refreshAppointments();else await refresh();}
  catch(e){$('editor-error').textContent=e.message;}
  finally{submit.disabled=false;}
 });

@@ -147,5 +147,5 @@ test('status update rejects bad input, missing orders and requests without the e
   assert.equal(res.status,expected);
  }
  const clients=await handleCrmCollection(await request('PATCH','clients',good),e,'clients');
- assert.equal(clients.status,405);
+ assert.equal(clients.status,400);
 });

@@ -5,8 +5,8 @@ The first release is an owner-only pilot. Use synthetic records until authentica
 ## What works
 
 - Hebrew RTL workspace at `/gestion/`.
-- Clients: list, search and create.
-- Orders: list and create for an existing client; update order status without replacing other fields. Prices are stored in integer agorot.
+- Clients: list, search, create and edit, including notes. All records are loaded, in pages of 200.
+- Orders: list, create for an existing client and edit (title, description, amount, status); update order status without replacing other fields. The client of an order cannot be changed. Prices are stored in integer agorot.
 - Appointments: list, create, move and cancel. Cancellation preserves the appointment in history. The displayed times use Israel wall-clock time.
 - Three migrations create the dedicated D1 schema. The CRM never uses the CMS `CONTENT` KV or the site analytics database.
 

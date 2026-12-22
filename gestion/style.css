@@ -13,10 +13,10 @@
     white-space: normal;
     overflow-wrap: anywhere;
   }
-  #orders-panel th:nth-child(1) { width: 38%; }
-  #orders-panel th:nth-child(2) { width: 23%; }
-  #orders-panel th:nth-child(3) { width: 19%; }
-  #orders-panel th:nth-child(4) { width: 20%; }
+  #orders-panel th:nth-child(1) { width: 36%; }
+  #orders-panel th:nth-child(2) { width: 20%; }
+  #orders-panel th:nth-child(3) { width: 26%; }
+  #orders-panel th:nth-child(4) { width: 18%; }
   #orders-panel .status-edit {
     max-width: 100%;
     min-height: 44px;
@@ -25,3 +25,9 @@
     overflow-wrap: anywhere;
   }
 }
+
+/* Notes and descriptions under the name; amounts always stay on one line. */
+.detail{margin:.3rem 0 0;max-width:42ch;color:#526377;font-size:.9rem;white-space:pre-line;overflow-wrap:anywhere}
+#orders-panel td.amount{white-space:nowrap;overflow-wrap:normal}
+#editor-fields textarea{width:100%;font:inherit;padding:.7rem;border:1px solid #c4ceda;border-radius:8px}
+@media(max-width:650px){#orders-panel td.amount{font-size:.95rem}}

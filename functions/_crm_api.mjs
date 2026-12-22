@@ -1,4 +1,4 @@
-import {validateClient, validateOrder, validateOrderStatus, validateAppointment, validateAppointmentReschedule, validateAppointmentCancellation} from './_crm_validation.mjs';
+import {validateClient, validateClientEdit, validateOrder, validateOrderEdit, validateOrderStatus, validateAppointment, validateAppointmentReschedule, validateAppointmentCancellation} from './_crm_validation.mjs';
 
 const json = (body,status=200)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
 const validWriteOrigin = request => request.headers.get('origin') === new URL(request.url).origin;
@@ -7,7 +7,7 @@ export async function handleCrmCollection(request,env,entity) {
  // Direct calls to a Pages Function must also be independently authorized.
  if (!['clients','orders','appointments'].includes(entity)) return json({error:'not_found'},404);
  if (!env.CRM_DB || !env.ADMIN_COOKIE_SECRET) return json({error:'unavailable'},503);
- if (!['GET','POST'].includes(request.method) && !(['orders','appointments'].includes(entity) && request.method==='PATCH')) return json({error:'method_not_allowed'},405);
+ if (!['GET','POST'].includes(request.method) && request.method!=='PATCH') return json({error:'method_not_allowed'},405);
  const {readSession} = await import('./_admin_gate.js');
  const {sameSite} = await import('./_auth.js');
  const session = await readSession(request,env);
@@ -24,11 +24,16 @@ export async function handleCrmCollection(request,env,entity) {
     ]);
     return json({items:active.results??[],cancelled:history.results??[]});
    }
+   // Paged list: `next` is the offset of the following page and is present only when more rows exist.
+   const page=200;
+   const rawOffset=new URL(request.url).searchParams.get('offset')??'0';
+   if (!/^\d{1,7}$/.test(rawOffset)) return json({error:'invalid_offset'},400);
+   const offset=Number(rawOffset);
    const query=entity==='clients'
-    ? 'SELECT id,display_name,email,phone,company,status,created_at,updated_at FROM crm_clients ORDER BY created_at DESC,id DESC LIMIT ?'
-    : 'SELECT id,client_id,title,status,amount_agorot,currency,created_at,updated_at FROM crm_orders ORDER BY created_at DESC,id DESC LIMIT ?';
-   const result=await env.CRM_DB.prepare(query).bind(limit).all();
-   return json({items:result.results??[]});
+    ? 'SELECT id,display_name,email,phone,company,notes,status,created_at,updated_at FROM crm_clients ORDER BY created_at DESC,id DESC LIMIT ? OFFSET ?'
+    : 'SELECT o.id,o.client_id,c.display_name AS client_name,o.title,o.description,o.status,o.amount_agorot,o.currency,o.created_at,o.updated_at FROM crm_orders o JOIN crm_clients c ON c.id=o.client_id ORDER BY o.created_at DESC,o.id DESC LIMIT ? OFFSET ?';
+   const rows=(await env.CRM_DB.prepare(query).bind(page+1,offset).all()).results??[];
+   return json(rows.length>page?{items:rows.slice(0,page),next:offset+page}:{items:rows});
   }
   const raw=await request.text();
   if (raw.length>16000) return json({error:'payload_too_large'},413);
@@ -46,6 +51,20 @@ export async function handleCrmCollection(request,env,entity) {
    const {id,local_date,local_time}=validated.value;
    const updated=await env.CRM_DB.prepare('UPDATE crm_appointments SET local_date=?,local_time=? WHERE id=? AND cancelled_at IS NULL RETURNING id,local_date,local_time').bind(local_date,local_time,id).first();
    return updated ? json(updated) : json({error:'appointment_not_found'},404);
+  }
+  if (request.method==='PATCH' && entity==='clients') {
+   const validated=validateClientEdit(input);
+   if (!validated.ok) return json({error:validated.error},400);
+   const {id,display_name,email,phone,company,notes,status}=validated.value;
+   const updated=await env.CRM_DB.prepare("UPDATE crm_clients SET display_name=?,email=?,phone=?,company=?,notes=?,status=?,updated_at=datetime('now') WHERE id=? RETURNING id").bind(display_name,email,phone,company,notes,status,id).first();
+   return updated ? json({id:updated.id}) : json({error:'client_not_found'},404);
+  }
+  if (request.method==='PATCH' && input && typeof input==='object' && Object.hasOwn(input,'title')) {
+   const validated=validateOrderEdit(input);
+   if (!validated.ok) return json({error:validated.error},400);
+   const {id,title,description,status,amount_agorot}=validated.value;
+   const updated=await env.CRM_DB.prepare("UPDATE crm_orders SET title=?,description=?,status=?,amount_agorot=?,updated_at=datetime('now') WHERE id=? RETURNING id").bind(title,description,status,amount_agorot,id).first();
+   return updated ? json({id:updated.id}) : json({error:'order_not_found'},404);
   }
   if (request.method==='PATCH') {
    const validated=validateOrderStatus(input);
