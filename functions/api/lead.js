@@ -1,6 +1,7 @@
 // Public endpoint: stores a contact-form request in the private CRM as a new lead.
 // It only ever inserts. It never reads back, updates or reveals CRM data.
 import {validateClient} from '../_crm_validation.mjs';
+import {notifyLead} from '../_telegram.mjs';
 
 const MAX_PER_IP = 5;      // per hour
 const MAX_PER_DAY = 40;    // all visitors together: the form cannot flood the CRM
@@ -9,7 +10,7 @@ const LANGS = {he: 'עברית', fr: 'צרפתית'};
 const json = (body, status = 200) => new Response(JSON.stringify(body), {status, headers: {
   'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex'}});
 
-export async function onRequest({request, env}) {
+export async function onRequest({request, env, waitUntil}) {
   if (request.method !== 'POST') return json({error: 'method_not_allowed'}, 405);
   if (request.headers.get('origin') !== new URL(request.url).origin ||
       request.headers.get('content-type')?.split(';')[0].trim() !== 'application/json') return json({error: 'forbidden'}, 403);
@@ -38,7 +39,11 @@ export async function onRequest({request, env}) {
     const saved = await env.CRM_DB.prepare(
       "INSERT INTO crm_clients(id,display_name,email,phone,notes,status) SELECT ?,?,?,?,?,'lead' WHERE (SELECT COUNT(*) FROM crm_clients WHERE notes LIKE ? AND created_at>datetime('now','-1 day'))<? RETURNING id"
     ).bind(crypto.randomUUID(), v.display_name, v.email, v.phone, v.notes, MARK + '%', MAX_PER_DAY).first();
-    return saved ? json({ok: true}, 201) : json({error: 'too_many_requests'}, 429);
+    if (!saved) return json({error: 'too_many_requests'}, 429);
+    // The alert runs after the reply: Telegram being slow or down never affects the visitor.
+    const alert = notifyLead(env, {...v, message: message.trim()}, new URL(request.url).origin).catch(() => false);
+    if (waitUntil) waitUntil(alert); else await alert;
+    return json({ok: true}, 201);
   } catch {
     return json({error: 'internal_error'}, 500);
   }
