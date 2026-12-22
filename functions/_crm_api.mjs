@@ -84,7 +84,11 @@ export async function handleCrmCollection(request,env,entity) {
    if (!found) return json({error:'client_not_found'},404);
    if (entity==='appointments') {
     await env.CRM_DB.prepare('INSERT INTO crm_appointments(id,client_id,local_date,local_time) VALUES(?,?,?,?)').bind(id,v.client_id,v.local_date,v.local_time).run();
-   } else await env.CRM_DB.prepare('INSERT INTO crm_orders(id,client_id,title,description,status,amount_agorot) VALUES(?,?,?,?,?,?)').bind(id,v.client_id,v.title,v.description,v.status,v.amount_agorot).run();
+   } else {
+    await env.CRM_DB.prepare('INSERT INTO crm_orders(id,client_id,title,description,status,amount_agorot) VALUES(?,?,?,?,?,?)').bind(id,v.client_id,v.title,v.description,v.status,v.amount_agorot).run();
+    // A prospect with an order is a client. The order is already saved, so a failure here must not make the owner retry it.
+    try {await env.CRM_DB.prepare("UPDATE crm_clients SET status='active',updated_at=datetime('now') WHERE id=? AND status='lead'").bind(v.client_id).run();} catch {}
+   }
   }
   return json({id},201);
  } catch {

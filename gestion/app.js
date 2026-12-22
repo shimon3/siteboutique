@@ -9,11 +9,27 @@ function cell(tr,value){const td=document.createElement('td');td.textContent=val
 const money=agorot=>new Intl.NumberFormat('he-IL',{style:'currency',currency:'ILS',trailingZeroDisplay:'stripIfInteger'}).format(agorot/100);
 function detail(td,value){if(!value)return;const line=document.createElement('p');line.className='detail';line.dir='auto';line.textContent=value;td.append(line);}
 function rowButton(td,label,name,open){const button=document.createElement('button');button.type='button';button.className='status-edit';button.textContent=label;button.setAttribute('aria-label',label+': '+name);button.addEventListener('click',open);td.append(button);}
+// International digits for wa.me, or '' when the country can't be told from the number.
+function whatsappNumber(phone){
+ const raw=(phone??'').trim().replace(/\(0\)/g,''),digits=raw.replace(/\D/g,'');
+ let number='';
+ if(raw.startsWith('+'))number=digits;
+ else if(digits.startsWith('00'))number=digits.slice(2);
+ else if(/^05\d{8}$/.test(digits))number='972'+digits.slice(1);
+ else if(/^9720?5\d{8}$/.test(digits))number=digits;
+ number=number.replace(/^9720/,'972');
+ return /^[1-9]\d{7,14}$/.test(number)?number:'';
+}
+function whatsappLink(td,c){
+ const number=whatsappNumber(c.phone);if(!number)return;
+ const link=document.createElement('a');link.href='https://wa.me/'+number;link.target='_blank';link.rel='noopener noreferrer';
+ link.className='status-edit whatsapp-link';link.textContent='וואטסאפ';link.setAttribute('aria-label','וואטסאפ: '+c.display_name);td.append(link);
+}
 function renderClients(){
  const q=$('client-search').value.trim().toLocaleLowerCase();
  const rows=state.clients.filter(c=>[c.display_name,c.company,c.email].some(v=>(v??'').toLocaleLowerCase().includes(q)));
  const body=$('clients-body');body.replaceChildren();
- for(const c of rows){const tr=document.createElement('tr');const name=cell(tr,c.display_name);detail(name,c.notes);rowButton(name,'עריכה',c.display_name,()=>openEditor('clients',c));for(const v of [c.company,c.email,c.phone,statuses[c.status]??c.status])cell(tr,v);body.append(tr);}
+ for(const c of rows){const tr=document.createElement('tr');const name=cell(tr,c.display_name);detail(name,c.notes);rowButton(name,'עריכה',c.display_name,()=>openEditor('clients',c));whatsappLink(name,c);for(const v of [c.company,c.email,c.phone,statuses[c.status]??c.status])cell(tr,v);body.append(tr);}
  if(!rows.length){const tr=document.createElement('tr');const td=document.createElement('td');td.colSpan=5;td.textContent='אין לקוחות להצגה';tr.append(td);body.append(tr);}
 }
 function renderOrders(){
