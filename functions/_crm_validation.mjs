@@ -47,6 +47,29 @@ export function validateOrder(input) {
  return {ok:true,value:{client_id,title,description,status,amount_agorot:amount}};
 }
 
+// Full edits replace every editable field, so the exact set of keys is required:
+// a missing field must never silently erase stored data.
+const exactKeys=(input,keys)=>!!input && typeof input==='object' && !Array.isArray(input) &&
+ Object.keys(input).length===keys.length && keys.every(key=>Object.hasOwn(input,key));
+export function validateClientEdit(input) {
+ if (!exactKeys(input,['id','display_name','company','email','phone','notes','status'])) return {ok:false,error:'invalid_body'};
+ if (typeof input.id!=='string' || !uuid.test(input.id)) return {ok:false,error:'invalid_client_id'};
+ if (typeof input.status!=='string') return {ok:false,error:'invalid_status'};
+ const checked=validateClient(input);
+ return checked.ok ? {ok:true,value:{id:input.id,...checked.value}} : checked;
+}
+// The client of an existing order cannot be changed.
+export function validateOrderEdit(input) {
+ if (!exactKeys(input,['id','title','description','status','amount_agorot'])) return {ok:false,error:'invalid_body'};
+ if (typeof input.id!=='string' || !uuid.test(input.id)) return {ok:false,error:'invalid_order_id'};
+ if (typeof input.status!=='string') return {ok:false,error:'invalid_status'};
+ if (typeof input.amount_agorot!=='number') return {ok:false,error:'invalid_amount'};
+ const checked=validateOrder({...input,client_id:input.id});
+ if (!checked.ok) return checked;
+ const {title,description,status,amount_agorot}=checked.value;
+ return {ok:true,value:{id:input.id,title,description,status,amount_agorot}};
+}
+
 function validateAppointmentSlot(local_date,local_time) {
  if (typeof local_date!=='string' || !/^\d{4}-\d{2}-\d{2}$/.test(local_date) || local_date<'0001-01-01') return {ok:false,error:'invalid_date'};
  const date=new Date(local_date+'T00:00:00Z');
