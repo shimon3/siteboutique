@@ -174,3 +174,5 @@ Exemple e-commerce : Central Kosher, issu du projet de démonstration privé `me
 ## Formulaire de contact
 
 `js/contact.js` envoie chaque demande par mail (Web3Forms) et à `/api/lead`, qui crée une fiche « מתעניין » dans la gestion privée. Limites : 5 demandes par heure et par adresse IP, 40 par jour au total.
+
+Alerte Telegram : ajouter le secret `TELEGRAM_BOT_TOKEN` (Cloudflare, Production), redéployer, puis relier la conversation dans l'admin, section « התראות בטלגרם ». Sans ce secret, rien n'est envoyé.

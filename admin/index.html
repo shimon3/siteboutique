@@ -69,6 +69,15 @@
       </div>
     </div>
   </section>
+  <section id="sec-tg" data-sec="התראות">
+    <h2>התראות בטלגרם</h2>
+    <p class="hint" id="tg-text">בודק…</p>
+    <button class="btn dark" id="tg-start" hidden>חיבור טלגרם</button>
+    <a class="btn dark" id="tg-open" target="_blank" rel="noopener" hidden style="text-decoration:none;display:none">פתיחת הבוט ולחיצה על Start</a>
+    <button class="btn" id="tg-check" hidden>לחצתי Start, לבדוק</button>
+    <button class="btn" id="tg-test" hidden>שליחת הודעת בדיקה</button>
+    <button class="btn" id="tg-unlink" hidden>ניתוק</button>
+  </section>
   <div id="fields"></div>
 </main>
 
@@ -110,7 +119,7 @@
     });
     var box = $('#fields'), tabs = $('#tabs');
     box.innerHTML = '';
-    ['תמונה'].concat(order).forEach(function(sec, i){
+    ['תמונה','התראות'].concat(order).forEach(function(sec, i){
       var b = document.createElement('button');
       b.textContent = sec; b.type = 'button';
       b.onclick = function(){ document.querySelector('[data-sec="'+sec+'"]').scrollIntoView({behavior:'smooth'}); };
@@ -204,6 +213,47 @@
     if (!confirm('להסיר את התמונה מהאתר?')) return;
     api('/api/admin/photo', {method:'DELETE'}).then(function(){ status('התמונה הוסרה.'); loadPhoto(); });
   };
+  // Telegram
+  function tgShow(text, ids){
+    $('#tg-text').textContent = text;
+    ['start','check','test','unlink'].forEach(function(n){ $('#tg-'+n).hidden = ids.indexOf(n) < 0; });
+    var open = ids.indexOf('open') >= 0; $('#tg-open').hidden = !open; $('#tg-open').style.display = open ? 'inline-block' : 'none';
+  }
+  function tgErr(code){
+    return {no_token:'חסר TELEGRAM_BOT_TOKEN ב‑Cloudflare.', bad_token:'טלגרם לא מזהה את הקוד של הבוט. צריך לבדוק את TELEGRAM_BOT_TOKEN.', expired:'הקישור פג. צריך להתחיל מחדש.'}[code] || 'טלגרם לא ענה. אפשר לנסות שוב.';
+  }
+  function tgPost(action){
+    return api('/api/admin/telegram', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({action:action})}).then(function(r){ return r.json(); });
+  }
+  function tgLoad(){
+    api('/api/admin/telegram').then(function(r){ return r.json(); }).then(function(j){
+      if (j.error) tgShow('שגיאה בטעינה.', []);
+      else if (!j.bot) tgShow('עוד לא מוגדר: צריך להוסיף את הסוד TELEGRAM_BOT_TOKEN ב‑Cloudflare ולפרוס מחדש.', []);
+      else if (j.linked) tgShow('מחובר. כל פנייה מהאתר נשלחת לטלגרם שלך.', ['test','unlink']);
+      else tgShow('הבוט מוכן. נשאר לחבר את הטלגרם שלך.', ['start']);
+    }).catch(function(){ tgShow('שגיאה בטעינה.', []); });
+  }
+  $('#tg-start').onclick = function(){
+    tgPost('start').then(function(j){
+      if (j.error) return tgShow(tgErr(j.error), ['start']);
+      $('#tg-open').href = j.url;
+      tgShow('פותחים את הבוט, לוחצים Start, וחוזרים לכאן לבדיקה.', ['open','check']);
+    }).catch(function(){ tgShow(tgErr(), ['start']); });
+  };
+  $('#tg-check').onclick = function(){
+    tgPost('check').then(function(j){
+      if (j.linked) return tgLoad();
+      if (j.error) return tgShow(tgErr(j.error), j.error === 'expired' ? ['start'] : ['open','check']);
+      tgShow('עוד לא התקבל Start. לוחצים Start בבוט ומנסים שוב.', ['open','check']);
+    }).catch(function(){ tgShow(tgErr(), ['open','check']); });
+  };
+  $('#tg-test').onclick = function(){
+    tgPost('test').then(function(j){ tgShow(j.ok ? 'הודעת הבדיקה נשלחה.' : tgErr(j.error), ['test','unlink']); }).catch(function(){ tgShow(tgErr(), ['test','unlink']); });
+  };
+  $('#tg-unlink').onclick = function(){
+    if (confirm('להפסיק לקבל התראות בטלגרם?')) tgPost('unlink').then(tgLoad);
+  };
+  tgLoad();
   $('#logout').onclick = function(){
     api('/api/admin/logout', {method:'POST'}).finally(function(){ location.href = '/'; });
   };
