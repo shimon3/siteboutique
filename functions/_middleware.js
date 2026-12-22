@@ -104,7 +104,7 @@ export {SESSION_COOKIE};
 
 const SUIVI_HOST = "shmueldigital.com";
 const SUIVI_ID = "shmuel-digital";
-const SUIVI_PATH = new RegExp("^/(index\\.html|(?:about|services|contact|privacy|terms)(?:/|\\.html)?)?$",'i');
+const SUIVI_PATH = new RegExp("^/(index\\.html|(?:fr|about|services|contact|privacy|terms)(?:/|\\.html)?)?$",'i');
 const SUIVI_COOKIE = 'suivi_owner';
 const SUIVI_BOTS = /bot|crawl|spider|slurp|preview|monitor|uptime|curl|wget|python|httpclient|headless|lighthouse|pagespeed|facebookexternalhit|whatsapp|telegram|discord|embedly|semrush|ahrefs|suiviprojet/i;
 function suiviOwner(request) {
