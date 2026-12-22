@@ -17,6 +17,8 @@ const STEP_COOKIE = '__Host-adm-step';
 const STEP_TTL = 300;
 const MAX_FAILS = 5;
 const LOCK_SEC = 900;
+// Changer ce préfixe remet les compteurs d'échecs à zéro (les anciens expirent seuls). La limite reste active.
+const LOCK_KEY = 'lock2:';
 
 const b64u = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const fromB64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(s.length / 4) * 4, '=')), c => c.charCodeAt(0));
@@ -121,7 +123,7 @@ const ipOf = request => request.headers.get('cf-connecting-ip') || 'local';
 // Valeur stockée : {"n": nombre d'échecs, "t": heure du dernier échec en ms}. Le blocage dure 15 min après le dernier échec.
 async function failState(env, request) {
   if (!env.CONTENT) return {n: 0, t: 0};
-  const raw = await env.CONTENT.get('lock:' + ipOf(request));
+  const raw = await env.CONTENT.get(LOCK_KEY + ipOf(request));
   if (!raw) return {n: 0, t: 0};
   try { const v = JSON.parse(raw); if (typeof v === 'number') return {n: v, t: 0}; return {n: Number(v.n) || 0, t: Number(v.t) || 0}; }
   catch { return {n: Number(raw) || 0, t: 0}; }
@@ -129,9 +131,9 @@ async function failState(env, request) {
 async function addFail(env, request) {
   if (!env.CONTENT) return;
   const {n} = await failState(env, request);
-  await env.CONTENT.put('lock:' + ipOf(request), JSON.stringify({n: n + 1, t: Date.now()}), {expirationTtl: LOCK_SEC});
+  await env.CONTENT.put(LOCK_KEY + ipOf(request), JSON.stringify({n: n + 1, t: Date.now()}), {expirationTtl: LOCK_SEC});
 }
-async function clearFails(env, request) { if (env.CONTENT) await env.CONTENT.delete('lock:' + ipOf(request)); }
+async function clearFails(env, request) { if (env.CONTENT) await env.CONTENT.delete(LOCK_KEY + ipOf(request)); }
 
 // ---------- pages ----------
 function page(title, body, status = 200, cookie) {
