@@ -60,14 +60,19 @@ export function validateClientEdit(input) {
 }
 // The client of an existing order cannot be changed.
 export function validateOrderEdit(input) {
- if (!exactKeys(input,['id','title','description','status','amount_agorot'])) return {ok:false,error:'invalid_body'};
+ if (!exactKeys(input,['id','title','description','status','amount_agorot','paid','receipt_number'])) return {ok:false,error:'invalid_body'};
  if (typeof input.id!=='string' || !uuid.test(input.id)) return {ok:false,error:'invalid_order_id'};
  if (typeof input.status!=='string') return {ok:false,error:'invalid_status'};
  if (typeof input.amount_agorot!=='number') return {ok:false,error:'invalid_amount'};
+ if (typeof input.paid!=='boolean') return {ok:false,error:'invalid_paid'};
+ const receipt_number=optional(input.receipt_number,40);
+ if (receipt_number===null && input.receipt_number!=null && input.receipt_number!=='') return {ok:false,error:'invalid_receipt_number'};
+ // A receipt only exists once the client has paid.
+ if (receipt_number && !input.paid) return {ok:false,error:'receipt_requires_payment'};
  const checked=validateOrder({...input,client_id:input.id});
  if (!checked.ok) return checked;
  const {title,description,status,amount_agorot}=checked.value;
- return {ok:true,value:{id:input.id,title,description,status,amount_agorot}};
+ return {ok:true,value:{id:input.id,title,description,status,amount_agorot,paid:input.paid?1:0,receipt_number}};
 }
 
 function validateAppointmentSlot(local_date,local_time) {

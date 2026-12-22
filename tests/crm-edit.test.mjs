@@ -9,7 +9,7 @@ const base='https://crm-edit.invalid',secret='local-edit-fixture-never-used-on-a
 const missing='22222222-2222-4222-8222-222222222222';
 async function setup(){
  const db=new DatabaseSync(':memory:');
- db.exec(readFileSync(new URL('../migrations/0001_crm.sql',import.meta.url),'utf8'));
+ for(const name of ['0001_crm','0004_crm_order_payment'])db.exec(readFileSync(new URL('../migrations/'+name+'.sql',import.meta.url),'utf8'));
  const env={ADMIN_COOKIE_SECRET:secret,CRM_DB:{prepare:sql=>({bind(...args){const s=db.prepare(sql);return {first:()=>s.get(...args)??null,run:()=>s.run(...args),all:()=>({results:s.all(...args)})};}})}};
  const cookie=(await issueSession(env,'admin-mfa',3600)).split(';')[0];
  const call=async(method,entity,body,headers={})=>{
@@ -27,16 +27,22 @@ test('client and order edits persist, and notes and descriptions are returned',a
  const saved=(await call('GET','clients')).body.items[0];
  assert.deepEqual([saved.display_name,saved.email,saved.notes,saved.status],['After',null,'second note','archived']);
  const {body:{id:order}}=await call('POST','orders',{client_id:id,title:'Site',description:'old',amount_agorot:100});
- const edit={id:order,title:'New site',description:'two pages',status:'delivered',amount_agorot:150050};
+ const edit={id:order,title:'New site',description:'two pages',status:'delivered',amount_agorot:150050,paid:true,receipt_number:'1001'};
+ const before=(await call('GET','orders')).body.items[0];
+ assert.deepEqual([before.paid,before.receipt_number],[0,null]);
  assert.equal((await call('PATCH','orders',edit)).status,200);
  const row=(await call('GET','orders')).body.items[0];
- assert.deepEqual([row.title,row.description,row.status,row.amount_agorot,row.client_id,row.client_name],['New site','two pages','delivered',150050,id,'After']);
+ assert.deepEqual([row.title,row.description,row.status,row.amount_agorot,row.client_id,row.client_name,row.paid,row.receipt_number],['New site','two pages','delivered',150050,id,'After',1,'1001']);
+ // A quick status change must keep the payment information.
+ assert.equal((await call('PATCH','orders',{id:order,status:'in_progress'})).status,200);
+ const kept=(await call('GET','orders')).body.items[0];
+ assert.deepEqual([kept.status,kept.paid,kept.receipt_number],['in_progress',1,'1001']);
  db.close();
 });
 test('edits reject partial, invalid, unknown and unauthorized input',async()=>{
  const {db,call}=await setup();
  const client={id:missing,display_name:'A',company:'',email:'',phone:'',notes:'',status:'lead'};
- const order={id:missing,title:'A',description:'',status:'draft',amount_agorot:1};
+ const order={id:missing,title:'A',description:'',status:'draft',amount_agorot:1,paid:false,receipt_number:''};
  for(const [entity,good] of [['clients',client],['orders',order]]){
   const {status,...partial}=good;
   assert.equal((await call('PATCH',entity,partial)).status,400);
@@ -49,6 +55,18 @@ test('edits reject partial, invalid, unknown and unauthorized input',async()=>{
  }
  assert.equal((await call('PATCH','orders',{...order,amount_agorot:-1})).status,400);
  assert.equal((await call('PATCH','orders',{...order,amount_agorot:null})).status,400);
+ assert.equal((await call('PATCH','orders',{...order,paid:1})).status,400);
+ assert.equal((await call('PATCH','orders',{...order,receipt_number:'5'})).status,400);
+ assert.equal((await call('PATCH','orders',{...order,paid:true,receipt_number:'9'.repeat(41)})).status,400);
+ db.close();
+});
+test('payment migration keeps existing orders',()=>{
+ const db=new DatabaseSync(':memory:'),sql=n=>readFileSync(new URL('../migrations/'+n+'.sql',import.meta.url),'utf8');
+ db.exec(sql('0001_crm'));
+ db.exec("INSERT INTO crm_clients(id,display_name) VALUES('c','C');INSERT INTO crm_orders(id,client_id,title,amount_agorot) VALUES('o','c','Old',500)");
+ db.exec(sql('0004_crm_order_payment'));
+ assert.deepEqual({...db.prepare('SELECT title,amount_agorot,paid,receipt_number FROM crm_orders').get()},{title:'Old',amount_agorot:500,paid:0,receipt_number:null});
+ assert.throws(()=>db.exec('UPDATE crm_orders SET paid=2'));
  db.close();
 });
 test('lists are paged without losing or repeating records',async()=>{

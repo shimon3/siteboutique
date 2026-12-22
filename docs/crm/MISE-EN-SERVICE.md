@@ -9,7 +9,7 @@ node --test tests/crm-release-rehearsal.test.mjs
 node --test tests/*.test.mjs
 ```
 
-La répétition applique les trois migrations à deux bases SQLite jetables, teste les accès et le parcours de création, puis retire et remet la liaison. Elle n’utilise aucun compte ni secret réel. La suppression de la liaison doit masquer le CRM et conserver les enregistrements, sans modifier la page publique.
+La répétition applique les quatre migrations à deux bases SQLite jetables, teste les accès et le parcours de création, puis retire et remet la liaison. Elle n’utilise aucun compte ni secret réel. La suppression de la liaison doit masquer le CRM et conserver les enregistrements, sans modifier la page publique.
 
 ## Après validation de la mise en service
 
