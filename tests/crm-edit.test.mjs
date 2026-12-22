@@ -9,7 +9,7 @@ const base='https://crm-edit.invalid',secret='local-edit-fixture-never-used-on-a
 const missing='22222222-2222-4222-8222-222222222222';
 async function setup(){
  const db=new DatabaseSync(':memory:');
- for(const name of ['0001_crm','0004_crm_order_payment'])db.exec(readFileSync(new URL('../migrations/'+name+'.sql',import.meta.url),'utf8'));
+ for(const name of ['0001_crm','0004_crm_order_payment','0005_crm_kabla'])db.exec(readFileSync(new URL('../migrations/'+name+'.sql',import.meta.url),'utf8'));
  const env={ADMIN_COOKIE_SECRET:secret,CRM_DB:{prepare:sql=>({bind(...args){const s=db.prepare(sql);return {first:()=>s.get(...args)??null,run:()=>s.run(...args),all:()=>({results:s.all(...args)})};}})}};
  const cookie=(await issueSession(env,'admin-mfa',3600)).split(';')[0];
  const call=async(method,entity,body,headers={})=>{

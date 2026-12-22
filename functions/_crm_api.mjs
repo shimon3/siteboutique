@@ -31,7 +31,7 @@ export async function handleCrmCollection(request,env,entity) {
    const offset=Number(rawOffset);
    const query=entity==='clients'
     ? 'SELECT id,display_name,email,phone,company,notes,status,created_at,updated_at FROM crm_clients ORDER BY created_at DESC,id DESC LIMIT ? OFFSET ?'
-    : 'SELECT o.id,o.client_id,c.display_name AS client_name,o.title,o.description,o.status,o.amount_agorot,o.currency,o.paid,o.receipt_number,o.created_at,o.updated_at FROM crm_orders o JOIN crm_clients c ON c.id=o.client_id ORDER BY o.created_at DESC,o.id DESC LIMIT ? OFFSET ?';
+    : 'SELECT o.id,o.client_id,c.display_name AS client_name,o.title,o.description,o.status,o.amount_agorot,o.currency,o.paid,o.receipt_number,(o.kabla_document_id IS NOT NULL) AS kabla,(o.kabla_key IS NOT NULL AND o.receipt_number IS NULL) AS receipt_pending,o.created_at,o.updated_at FROM crm_orders o JOIN crm_clients c ON c.id=o.client_id ORDER BY o.created_at DESC,o.id DESC LIMIT ? OFFSET ?';
    const rows=(await env.CRM_DB.prepare(query).bind(page+1,offset).all()).results??[];
    return json(rows.length>page?{items:rows.slice(0,page),next:offset+page}:{items:rows});
   }
@@ -63,8 +63,11 @@ export async function handleCrmCollection(request,env,entity) {
    const validated=validateOrderEdit(input);
    if (!validated.ok) return json({error:validated.error},400);
    const {id,title,description,status,amount_agorot,paid,receipt_number}=validated.value;
-   const updated=await env.CRM_DB.prepare("UPDATE crm_orders SET title=?,description=?,status=?,amount_agorot=?,paid=?,receipt_number=?,updated_at=datetime('now') WHERE id=? RETURNING id").bind(title,description,status,amount_agorot,paid,receipt_number,id).first();
-   return updated ? json({id:updated.id}) : json({error:'order_not_found'},404);
+   const updated=await env.CRM_DB.prepare("UPDATE crm_orders SET title=?,description=?,status=?,amount_agorot=?,paid=?,receipt_number=?,updated_at=datetime('now') WHERE id=? AND (kabla_document_id IS NULL OR (amount_agorot=? AND paid=? AND receipt_number IS ?)) AND (kabla_key IS NULL OR amount_agorot=?) RETURNING id").bind(title,description,status,amount_agorot,paid,receipt_number,id,amount_agorot,paid,receipt_number,amount_agorot).first();
+   if (updated) return json({id:updated.id});
+   // An official receipt was issued (or may have been): its amount and number can no longer be changed here.
+   const exists=await env.CRM_DB.prepare('SELECT id FROM crm_orders WHERE id=?').bind(id).first();
+   return exists ? json({error:'receipt_locked'},409) : json({error:'order_not_found'},404);
   }
   if (request.method==='PATCH') {
    const validated=validateOrderStatus(input);
