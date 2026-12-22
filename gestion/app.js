@@ -18,7 +18,7 @@ function renderClients(){
 }
 function renderOrders(){
  const body=$('orders-body');body.replaceChildren();
- for(const o of state.orders){const tr=document.createElement('tr');const title=cell(tr,o.title);detail(title,o.description);rowButton(title,'עריכה',o.title,()=>openEditor('orders',o));const edit=document.createElement('button');edit.type='button';edit.className='status-edit';edit.textContent='שינוי סטטוס';edit.setAttribute('aria-label',edit.textContent+': '+o.title);edit.addEventListener('click',()=>openStatusEditor(o));title.append(edit);cell(tr,o.client_name);cell(tr,money(o.amount_agorot)).className='amount';cell(tr,statuses[o.status]??o.status);body.append(tr);}
+ for(const o of state.orders){const tr=document.createElement('tr');const title=cell(tr,o.title);detail(title,o.description);rowButton(title,'עריכה',o.title,()=>openEditor('orders',o));const edit=document.createElement('button');edit.type='button';edit.className='status-edit';edit.textContent='שינוי סטטוס';edit.setAttribute('aria-label',edit.textContent+': '+o.title);edit.addEventListener('click',()=>openStatusEditor(o));title.append(edit);cell(tr,o.client_name);const amount=cell(tr,'');amount.className='amount';const sum=document.createElement('span');sum.textContent=money(o.amount_agorot);amount.append(sum);if(o.paid||o.status!=='cancelled')detail(amount,o.paid?'שולם'+(o.receipt_number?'\nקבלה '+o.receipt_number:''):'לא שולם');cell(tr,statuses[o.status]??o.status);body.append(tr);}
  if(!state.orders.length){const tr=document.createElement('tr');const td=document.createElement('td');td.colSpan=4;td.textContent='אין הזמנות להצגה';tr.append(td);body.append(tr);}
 }
 function renderAppointments(){
@@ -138,6 +138,7 @@ function openEditor(entity,record){
   if(!record)fields.append(select('לקוח','client_id',state.clients.map(c=>[c.id,c.display_name])));
   fields.append(field('כותרת ההזמנה *','title','text',true),longField('תיאור ההזמנה','description'),field('סכום בשקלים','amount_ils','number'),select('סטטוס','status',(record?orderStatuses:orderStatuses.slice(0,4)).map(key=>[key,statuses[key]])));
   const amount=fields.querySelector('[name=amount_ils]');amount.min='0';amount.step='0.01';amount.value='0';
+  if(record){const receipt=field('מספר קבלה (מ-Kabla)','receipt_number');receipt.querySelector('input').maxLength=40;fields.append(select('תשלום','paid',[['0','לא שולם'],['1','שולם']]),receipt);}
  }
  if(record){
   const values=entity==='orders'?{...record,amount_ils:record.amount_agorot/100}:record;
@@ -158,7 +159,8 @@ $('new-order').addEventListener('click',()=>openEditor('orders'));
 $('cancel').addEventListener('click',()=>$('editor').close());
 $('editor-form').addEventListener('submit',async event=>{
  event.preventDefault();const form=event.currentTarget;const entity=form.dataset.entity;const data=Object.fromEntries(new FormData(form));$('editor-error').textContent='';
- if(entity==='orders'){const amount=Number(data.amount_ils);if(!Number.isFinite(amount)||amount<0||!Number.isSafeInteger(Math.round(amount*100))||Math.abs(amount*100-Math.round(amount*100))>1e-6){$('editor-error').textContent='סכום לא תקין';return;}data.amount_agorot=Math.round(amount*100);delete data.amount_ils;}
+ if(entity==='orders'){const amount=Number(data.amount_ils);if(!Number.isFinite(amount)||amount<0||!Number.isSafeInteger(Math.round(amount*100))||Math.abs(amount*100-Math.round(amount*100))>1e-6){$('editor-error').textContent='סכום לא תקין';return;}data.amount_agorot=Math.round(amount*100);delete data.amount_ils;
+  if(form.dataset.recordId){data.paid=data.paid==='1';if(data.receipt_number.trim()&&!data.paid){$('editor-error').textContent='יש מספר קבלה: צריך לסמן את ההזמנה כ"שולם"';return;}}}
  const submit=form.querySelector('[type=submit]');submit.disabled=true;
  try{if(entity==='order-status')await api('orders','PATCH',{id:form.dataset.orderId,status:data.status});else if(entity==='appointment-reschedule')await api('appointments','PATCH',{id:form.dataset.appointmentId,local_date:data.local_date,local_time:data.local_time});else if(entity==='appointment-cancel')await api('appointments','PATCH',{id:form.dataset.appointmentId,status:'cancelled'});else if(form.dataset.recordId)await api(entity,'PATCH',{id:form.dataset.recordId,...data});else await api(entity,'POST',data);$('editor').close();form.reset();if(entity==='appointments'||entity==='appointment-reschedule'||entity==='appointment-cancel')await refreshAppointments();else await refresh();}
  catch(e){$('editor-error').textContent=e.message;}

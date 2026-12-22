@@ -12,7 +12,7 @@ const previewSecret='local-preview-fixture-never-used-on-a-site';
 
 function database(){
  const raw=new DatabaseSync(':memory:');
- for(const name of ['0001_crm','0002_crm_appointments','0003_crm_appointment_cancellations']){
+ for(const name of ['0001_crm','0002_crm_appointments','0003_crm_appointment_cancellations','0004_crm_order_payment']){
   raw.exec(readFileSync(new URL('../migrations/'+name+'.sql',import.meta.url),'utf8'));
  }
  const binding={prepare(sql){return {bind(...args){
