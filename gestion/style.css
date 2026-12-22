@@ -37,3 +37,5 @@
 .copy-row span{overflow-wrap:anywhere}
 .copy-row button{flex:none;margin:0}
 .kabla-link{display:block;margin:1rem 0;padding:.7rem 1rem;border:1px solid #1a5aa8;border-radius:8px;color:#1a5aa8;font-weight:700;text-align:center;text-decoration:none}
+
+.whatsapp-link{width:fit-content;text-decoration:none}
