@@ -114,10 +114,10 @@ function suiviCookieValue(request, name) {
   }
   return '';
 }
-// Appareil enregistré : 'samuel', 'haim', ou '1' (ancien réglage, sans nom).
+// Appareil enregistré : 'samuel', 'haim', 'eviatar', ou '1' (ancien réglage, sans nom).
 function suiviOwner(request) {
   const v = suiviCookieValue(request, SUIVI_COOKIE);
-  return ['1','samuel','haim'].includes(v) ? v : '';
+  return ['1','samuel','haim','eviatar'].includes(v) ? v : '';
 }
 async function suiviWho(request, env) {
   const v = suiviOwner(request);
@@ -127,7 +127,7 @@ async function suiviWho(request, env) {
   return {owner: Boolean(v), name: null};
 }
 // Une connexion = une visite après au moins 30 minutes sans visite. Le délai est gardé dans le navigateur.
-// Samuel : jour et heure. Haim : seulement un nombre par jour, aucune heure enregistrée.
+// Samuel : jour et heure. Haim et Eviatar : seulement un nombre par jour, aucune heure enregistrée.
 async function suiviConnection(env, name) {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jerusalem',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
   const day = parts.year+'-'+parts.month+'-'+parts.day, at = name === 'samuel' ? parts.hour+':'+parts.minute : '';
@@ -139,18 +139,19 @@ function suiviPage(owner, cookie, status = 200) {
   return new Response('<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mes statistiques</title><style>body{font:16px system-ui;background:#f4f5f7;color:#20252e;max-width:520px;margin:10vh auto;padding:24px}main{background:white;padding:28px;border-radius:16px}button{font:inherit;padding:12px 16px;background:#265de2;color:white;border:0;border-radius:8px}a{color:#265de2}</style><main><h1>Mes statistiques</h1><p>'+ (owner?'Cet appareil est identifié comme personnel.':'Cet appareil est compté comme visiteur externe.')+'</p><p>Ce réglage concerne ce navigateur uniquement et ne donne aucun accès administrateur.</p><form method="post"><button type="submit" name="mode" value="'+(owner?'off':'on')+'">'+(owner?'Compter comme visiteur externe':'Identifier cet appareil comme personnel')+'</button></form><p><a href="/">Retour au site</a></p></main></html>', {status, headers:h});
 }
 // Bouton « Enregistrer cet appareil » de SuiviProjet : un seul lien règle les trois sites, l'un après l'autre.
-// ?activer=1&qui=samuel|haim : compter ce navigateur à part des clients ; ?activer=0 : le compter à nouveau comme client.
+// ?activer=1&qui=samuel|haim|eviatar : compter ce navigateur à part des clients ; ?activer=0 : le compter à nouveau comme client.
 const SUIVI_CHAIN = ['mercazmoshiach.com', 'yombeyomo.com', 'shmueldigital.com'];
 function suiviCookie(owner, name = '1') {
   return SUIVI_COOKIE+'='+(owner?name:'')+'; Max-Age='+(owner?31536000:0)+'; Domain='+SUIVI_HOST+'; Path=/; Secure; HttpOnly; SameSite=Lax';
 }
+const suiviNom = q => ['haim','eviatar'].includes(q) ? q : 'samuel';
 function suiviChain(url) {
-  const owner=url.searchParams.get('activer')==='1', name=url.searchParams.get('qui')==='haim'?'haim':'samuel', i=SUIVI_CHAIN.indexOf(SUIVI_HOST);
+  const owner=url.searchParams.get('activer')==='1', name=suiviNom(url.searchParams.get('qui')), i=SUIVI_CHAIN.indexOf(SUIVI_HOST);
   const done=url.searchParams.get('fait')===String(i)?i+1:1, next=SUIVI_CHAIN[i+1];
   if(next) return new Response(null,{status:302,headers:{Location:'https://'+next+'/suivi-proprietaire?activer='+(owner?1:0)+(owner?'&qui='+name:'')+'&fait='+done,'Set-Cookie':suiviCookie(owner,name),'Cache-Control':'no-store','Referrer-Policy':'no-referrer'}});
   const all=done===SUIVI_CHAIN.length;
-  const fr=!all?'Seul ce site a été réglé. Recommence depuis le bouton de SuiviProjet.':owner?'C’est fait. Les visites de cet appareil sont comptées à part des clients. '+(name==='haim'?'On garde seulement le nombre de connexions par jour.':'Le jour et l’heure de chaque connexion sont gardés.'):'C’est fait. Cet appareil est à nouveau compté comme un client.';
-  const he=!all?'רק האתר הזה עודכן. נסו שוב מהקישור המקורי.':owner?'בוצע. הביקורים מהמכשיר הזה נספרים בנפרד מהלקוחות. '+(name==='haim'?'נשמר רק מספר הכניסות בכל יום.':'נשמרים היום והשעה של כל כניסה.'):'בוצע. המכשיר הזה נספר שוב כלקוח.';
+  const fr=!all?'Seul ce site a été réglé. Recommence depuis le bouton de SuiviProjet.':owner?'C’est fait. Les visites de cet appareil sont comptées à part des clients. '+(name!=='samuel'?'On garde seulement le nombre de connexions par jour.':'Le jour et l’heure de chaque connexion sont gardés.'):'C’est fait. Cet appareil est à nouveau compté comme un client.';
+  const he=!all?'רק האתר הזה עודכן. נסו שוב מהקישור המקורי.':owner?'בוצע. הביקורים מהמכשיר הזה נספרים בנפרד מהלקוחות. '+(name!=='samuel'?'נשמר רק מספר הכניסות בכל יום.':'נשמרים היום והשעה של כל כניסה.'):'בוצע. המכשיר הזה נספר שוב כלקוח.';
   return new Response('<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mes statistiques</title><style>body{font:18px/1.5 system-ui;background:#f4f5f7;color:#20252e;max-width:520px;margin:10vh auto;padding:24px}main{background:white;padding:28px;border-radius:12px}small{color:#5b6270}</style><main><p><strong>'+fr+'</strong></p><p lang="he" dir="rtl"><strong>'+he+'</strong></p>'+(all?'<p><small>Mercaz Moshiach · Yom Beyomo · ShmuelDigital</small></p>':'')+'</main></html>',{headers:{'Content-Type':'text/html;charset=UTF-8','Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",'Set-Cookie':suiviCookie(owner,name)}});
 }
 async function suiviRoute(request, env, url) {
@@ -198,7 +199,7 @@ export async function onRequest(context) {
   const publicHost=url.hostname===SUIVI_HOST || url.hostname==='www.'+SUIVI_HOST;
   if (publicHost && url.pathname==='/suivi-proprietaire') {
     if (request.method==='GET' && request.headers.get('sec-fetch-dest')==='document' && url.searchParams.get('activer')==='1')
-      context.waitUntil(suiviPast(request,env,url.searchParams.get('qui')==='haim'?'haim':'samuel').catch(()=>{}));
+      context.waitUntil(suiviPast(request,env,suiviNom(url.searchParams.get('qui'))).catch(()=>{}));
     return suiviRoute(request,env,url);
   }
   const response=await originalOnRequest(context);
