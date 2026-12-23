@@ -164,13 +164,27 @@ async function suiviRoute(request, env, url) {
   const owner=mode==='on';
   return suiviPage(owner,suiviCookie(owner));
 }
+async function suiviKey(env) {
+  return crypto.subtle.importKey('raw',new TextEncoder().encode(env.ADMIN_COOKIE_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+}
+async function suiviVisitor(key, day, ip, ua) {
+  const sig=await crypto.subtle.sign('HMAC',key,new TextEncoder().encode('suivi-v1|'+SUIVI_ID+'|'+day+'|'+ip+'|'+ua));
+  return Array.from(new Uint8Array(sig).slice(0,16),b=>b.toString(16).padStart(2,'0')).join('');
+}
+// Anciennes visites : retrouve celles de cet appareil (même connexion internet, même navigateur) sur 30 jours.
+// Rien n'est modifié dans traffic_daily : on note seulement à côté quelles lignes ne sont pas des clients.
+async function suiviPast(request, env, name) {
+  const ip=request.headers.get('cf-connecting-ip'), ua=request.headers.get('User-Agent');
+  if(!ip || !ua || !env.ADMIN_COOKIE_SECRET || !env.SUIVI_TRAFFIC)return;
+  const key=await suiviKey(env), days=Array.from({length:30},(_,i)=>new Date(Date.now()-i*86400000).toISOString().slice(0,10));
+  const sql=env.SUIVI_TRAFFIC.prepare("INSERT OR IGNORE INTO suivi_appareils(site,day,visitor,who) SELECT site,day,visitor,? FROM traffic_daily WHERE site=? AND day=? AND kind='external' AND visitor=?");
+  await env.SUIVI_TRAFFIC.batch(await Promise.all(days.map(async day=>sql.bind(name,SUIVI_ID,day,await suiviVisitor(key,day,ip,ua)))));
+}
 async function suiviRecord(request, env, owner) {
   const ip=request.headers.get('cf-connecting-ip');
   if(!ip || !env.ADMIN_COOKIE_SECRET || !env.SUIVI_TRAFFIC)return;
   const day=new Date().toISOString().slice(0,10);
-  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(env.ADMIN_COOKIE_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);
-  const sig=await crypto.subtle.sign('HMAC',key,new TextEncoder().encode('suivi-v1|'+SUIVI_ID+'|'+day+'|'+ip+'|'+request.headers.get('User-Agent')));
-  const visitor=Array.from(new Uint8Array(sig).slice(0,16),b=>b.toString(16).padStart(2,'0')).join('');
+  const visitor=await suiviVisitor(await suiviKey(env),day,ip,request.headers.get('User-Agent'));
   const kind=owner?'owner':'external';
   await env.SUIVI_TRAFFIC.prepare('INSERT INTO traffic_daily(site,day,kind,visitor,views) VALUES(?,?,?,?,1) ON CONFLICT(site,day,kind,visitor) DO UPDATE SET views=views+1').bind(SUIVI_ID,day,kind,visitor).run();
 }
@@ -182,7 +196,11 @@ export async function onRequest(context) {
     return Response.redirect('https://'+SUIVI_HOST+url.pathname+url.search, 301);
   }
   const publicHost=url.hostname===SUIVI_HOST || url.hostname==='www.'+SUIVI_HOST;
-  if (publicHost && url.pathname==='/suivi-proprietaire') return suiviRoute(request,env,url);
+  if (publicHost && url.pathname==='/suivi-proprietaire') {
+    if (request.method==='GET' && request.headers.get('sec-fetch-dest')==='document' && url.searchParams.get('activer')==='1')
+      context.waitUntil(suiviPast(request,env,url.searchParams.get('qui')==='haim'?'haim':'samuel').catch(()=>{}));
+    return suiviRoute(request,env,url);
+  }
   const response=await originalOnRequest(context);
   try {
     const ua=request.headers.get('User-Agent')||'';
@@ -195,7 +213,10 @@ export async function onRequest(context) {
       const who=await suiviWho(request,env);
       if (full) context.waitUntil(suiviRecord(request,env,who.owner).catch(()=>{}));
       if (who.name && env.SUIVI_TRAFFIC) {
-        if (!suiviCookieValue(request,'suivi_vu')) context.waitUntil(suiviConnection(env,who.name).catch(()=>{}));
+        if (!suiviCookieValue(request,'suivi_vu')) {
+          context.waitUntil(suiviConnection(env,who.name).catch(()=>{}));
+          context.waitUntil(suiviPast(request,env,who.name).catch(()=>{}));
+        }
         const out=new Response(response.body,response);
         out.headers.append('Set-Cookie','suivi_vu=1; Max-Age=1800; Domain='+SUIVI_HOST+'; Path=/; Secure; HttpOnly; SameSite=Lax');
         return out;
