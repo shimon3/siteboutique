@@ -107,31 +107,71 @@ const SUIVI_ID = "shmuel-digital";
 const SUIVI_PATH = new RegExp("^/(index\\.html|(?:fr|about|services|contact|privacy|terms)(?:/|\\.html)?)?$",'i');
 const SUIVI_COOKIE = 'suivi_owner';
 const SUIVI_BOTS = /bot|crawl|spider|slurp|preview|monitor|uptime|curl|wget|python|httpclient|headless|lighthouse|pagespeed|facebookexternalhit|whatsapp|telegram|discord|embedly|semrush|ahrefs|suiviprojet/i;
+function suiviCookieValue(request, name) {
+  for (const part of (request.headers.get('Cookie') || '').split(';')) {
+    const t = part.trim();
+    if (t.startsWith(name+'=')) return t.slice(name.length+1);
+  }
+  return '';
+}
+// Appareil enregistré : 'samuel', 'haim', ou '1' (ancien réglage, sans nom).
 function suiviOwner(request) {
-  return (request.headers.get('Cookie') || '').split(';').some(s => s.trim() === SUIVI_COOKIE+'=1');
+  const v = suiviCookieValue(request, SUIVI_COOKIE);
+  return ['1','samuel','haim'].includes(v) ? v : '';
+}
+async function suiviWho(request, env) {
+  const v = suiviOwner(request);
+  if (v) return {owner: true, name: v === '1' ? null : v};
+  // Session de l'admin : c'est Samuel, même sans avoir enregistré l'appareil.
+  try { if ((await readSession(request, env))?.who === 'admin-mfa') return {owner: true, name: 'samuel'}; } catch {}
+  return {owner: false, name: null};
+}
+// Une connexion = une visite après au moins 30 minutes sans visite. Le délai est gardé dans le navigateur.
+// Samuel : jour et heure. Haim : seulement un nombre par jour, aucune heure enregistrée.
+async function suiviConnection(env, name) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jerusalem',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+  const day = parts.year+'-'+parts.month+'-'+parts.day, at = name === 'samuel' ? parts.hour+':'+parts.minute : '';
+  await env.SUIVI_TRAFFIC.prepare('INSERT INTO suivi_connexions(who,site,day,at,n) VALUES(?,?,?,?,1) ON CONFLICT(who,site,day,at) DO UPDATE SET n=n+1').bind(name,SUIVI_ID,day,at).run();
 }
 function suiviPage(owner, cookie, status = 200) {
   const h = {'Content-Type':'text/html;charset=UTF-8','Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"};
   if(cookie) h['Set-Cookie']=cookie;
   return new Response('<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mes statistiques</title><style>body{font:16px system-ui;background:#f4f5f7;color:#20252e;max-width:520px;margin:10vh auto;padding:24px}main{background:white;padding:28px;border-radius:16px}button{font:inherit;padding:12px 16px;background:#265de2;color:white;border:0;border-radius:8px}a{color:#265de2}</style><main><h1>Mes statistiques</h1><p>'+ (owner?'Cet appareil est identifié comme personnel.':'Cet appareil est compté comme visiteur externe.')+'</p><p>Ce réglage concerne ce navigateur uniquement et ne donne aucun accès administrateur.</p><form method="post"><button type="submit" name="mode" value="'+(owner?'off':'on')+'">'+(owner?'Compter comme visiteur externe':'Identifier cet appareil comme personnel')+'</button></form><p><a href="/">Retour au site</a></p></main></html>', {status, headers:h});
 }
+// Bouton « Enregistrer cet appareil » de SuiviProjet : un seul lien règle les trois sites, l'un après l'autre.
+// ?activer=1&qui=samuel|haim : compter ce navigateur à part des clients ; ?activer=0 : le compter à nouveau comme client.
+const SUIVI_CHAIN = ['mercazmoshiach.com', 'yombeyomo.com', 'shmueldigital.com'];
+function suiviCookie(owner, name = '1') {
+  return SUIVI_COOKIE+'='+(owner?name:'')+'; Max-Age='+(owner?31536000:0)+'; Domain='+SUIVI_HOST+'; Path=/; Secure; HttpOnly; SameSite=Lax';
+}
+function suiviChain(url) {
+  const owner=url.searchParams.get('activer')==='1', name=url.searchParams.get('qui')==='haim'?'haim':'samuel', i=SUIVI_CHAIN.indexOf(SUIVI_HOST);
+  const done=url.searchParams.get('fait')===String(i)?i+1:1, next=SUIVI_CHAIN[i+1];
+  if(next) return new Response(null,{status:302,headers:{Location:'https://'+next+'/suivi-proprietaire?activer='+(owner?1:0)+(owner?'&qui='+name:'')+'&fait='+done,'Set-Cookie':suiviCookie(owner,name),'Cache-Control':'no-store','Referrer-Policy':'no-referrer'}});
+  const all=done===SUIVI_CHAIN.length;
+  const fr=!all?'Seul ce site a été réglé. Recommence depuis le bouton de SuiviProjet.':owner?'C’est fait. Les visites de cet appareil sont comptées à part des clients. '+(name==='haim'?'On garde seulement le nombre de connexions par jour.':'Le jour et l’heure de chaque connexion sont gardés.'):'C’est fait. Cet appareil est à nouveau compté comme un client.';
+  const he=!all?'רק האתר הזה עודכן. נסו שוב מהקישור המקורי.':owner?'בוצע. הביקורים מהמכשיר הזה נספרים בנפרד מהלקוחות. '+(name==='haim'?'נשמר רק מספר הכניסות בכל יום.':'נשמרים היום והשעה של כל כניסה.'):'בוצע. המכשיר הזה נספר שוב כלקוח.';
+  return new Response('<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mes statistiques</title><style>body{font:18px/1.5 system-ui;background:#f4f5f7;color:#20252e;max-width:520px;margin:10vh auto;padding:24px}main{background:white;padding:28px;border-radius:12px}small{color:#5b6270}</style><main><p><strong>'+fr+'</strong></p><p lang="he" dir="rtl"><strong>'+he+'</strong></p>'+(all?'<p><small>Mercaz Moshiach · Yom Beyomo · ShmuelDigital</small></p>':'')+'</main></html>',{headers:{'Content-Type':'text/html;charset=UTF-8','Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",'Set-Cookie':suiviCookie(owner,name)}});
+}
 async function suiviRoute(request, env, url) {
   if (!env.SUIVI_TRAFFIC || !env.ADMIN_COOKIE_SECRET) return new Response('Statistiques indisponibles', {status:503,headers:{'Cache-Control':'no-store'}});
+  const dest=request.headers.get('sec-fetch-dest');
+  if (request.method === 'GET' && dest === 'document' && ['0','1'].includes(url.searchParams.get('activer'))) return suiviChain(url);
   if (request.method === 'GET') return suiviPage(suiviOwner(request));
   if (request.method !== 'POST' || request.headers.get('Origin') !== url.origin) return new Response('Forbidden',{status:403});
   let mode; try {mode=(await request.formData()).get('mode');}catch{return new Response('Bad request',{status:400});}
   if (mode!=='on' && mode!=='off') return new Response('Bad request',{status:400});
   const owner=mode==='on';
-  return suiviPage(owner,SUIVI_COOKIE+'='+(owner?'1':'')+'; Max-Age='+(owner?31536000:0)+'; Domain='+SUIVI_HOST+'; Path=/; Secure; HttpOnly; SameSite=Lax');
+  return suiviPage(owner,suiviCookie(owner));
 }
-async function suiviRecord(request, env) {
+async function suiviRecord(request, env, owner) {
   const ip=request.headers.get('cf-connecting-ip');
   if(!ip || !env.ADMIN_COOKIE_SECRET || !env.SUIVI_TRAFFIC)return;
   const day=new Date().toISOString().slice(0,10);
   const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(env.ADMIN_COOKIE_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);
   const sig=await crypto.subtle.sign('HMAC',key,new TextEncoder().encode('suivi-v1|'+SUIVI_ID+'|'+day+'|'+ip+'|'+request.headers.get('User-Agent')));
   const visitor=Array.from(new Uint8Array(sig).slice(0,16),b=>b.toString(16).padStart(2,'0')).join('');
-  const kind=suiviOwner(request)?'owner':'external';
+  const kind=owner?'owner':'external';
   await env.SUIVI_TRAFFIC.prepare('INSERT INTO traffic_daily(site,day,kind,visitor,views) VALUES(?,?,?,?,1) ON CONFLICT(site,day,kind,visitor) DO UPDATE SET views=views+1').bind(SUIVI_ID,day,kind,visitor).run();
 }
 export async function onRequest(context) {
@@ -146,12 +186,20 @@ export async function onRequest(context) {
   const response=await originalOnRequest(context);
   try {
     const ua=request.headers.get('User-Agent')||'';
-    if(publicHost && request.method==='GET' && response.status===200 &&
-      SUIVI_PATH.test(url.pathname) && (response.headers.get('Content-Type')||'').includes('text/html') &&
+    const page=publicHost && request.method==='GET' && SUIVI_PATH.test(url.pathname) &&
       (request.headers.get('Accept')||'').includes('text/html') && ua.length>20 && !SUIVI_BOTS.test(ua) &&
       !request.headers.get('sec-purpose') && !request.headers.get('purpose') &&
-      (!request.headers.get('sec-fetch-dest') || request.headers.get('sec-fetch-dest')==='document')) {
-        context.waitUntil(suiviRecord(request,env).catch(()=>{}));
+      (!request.headers.get('sec-fetch-dest') || request.headers.get('sec-fetch-dest')==='document');
+    const full=response.status===200 && (response.headers.get('Content-Type')||'').includes('text/html');
+    if (page && (full || response.status===304)) {
+      const who=await suiviWho(request,env);
+      if (full) context.waitUntil(suiviRecord(request,env,who.owner).catch(()=>{}));
+      if (who.name && env.SUIVI_TRAFFIC) {
+        if (!suiviCookieValue(request,'suivi_vu')) context.waitUntil(suiviConnection(env,who.name).catch(()=>{}));
+        const out=new Response(response.body,response);
+        out.headers.append('Set-Cookie','suivi_vu=1; Max-Age=1800; Domain='+SUIVI_HOST+'; Path=/; Secure; HttpOnly; SameSite=Lax');
+        return out;
+      }
     }
   } catch {}
   return response;
