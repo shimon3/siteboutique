@@ -121,10 +121,10 @@ function suiviOwner(request) {
 }
 async function suiviWho(request, env) {
   const v = suiviOwner(request);
-  if (v) return {owner: true, name: v === '1' ? null : v};
+  if (v && v !== '1') return {owner: true, name: v};
   // Session de l'admin : c'est Samuel, même sans avoir enregistré l'appareil.
   try { if ((await readSession(request, env))?.who === 'admin-mfa') return {owner: true, name: 'samuel'}; } catch {}
-  return {owner: false, name: null};
+  return {owner: Boolean(v), name: null};
 }
 // Une connexion = une visite après au moins 30 minutes sans visite. Le délai est gardé dans le navigateur.
 // Samuel : jour et heure. Haim : seulement un nombre par jour, aucune heure enregistrée.
@@ -204,20 +204,22 @@ export async function onRequest(context) {
   const response=await originalOnRequest(context);
   try {
     const ua=request.headers.get('User-Agent')||'';
-    const page=publicHost && request.method==='GET' && SUIVI_PATH.test(url.pathname) &&
+    const page=publicHost && request.method==='GET' &&
       (request.headers.get('Accept')||'').includes('text/html') && ua.length>20 && !SUIVI_BOTS.test(ua) &&
       !request.headers.get('sec-purpose') && !request.headers.get('purpose') &&
       (!request.headers.get('sec-fetch-dest') || request.headers.get('sec-fetch-dest')==='document');
     const full=response.status===200 && (response.headers.get('Content-Type')||'').includes('text/html');
     if (page && (full || response.status===304)) {
       const who=await suiviWho(request,env);
-      if (full) context.waitUntil(suiviRecord(request,env,who.owner).catch(()=>{}));
+      if (full && SUIVI_PATH.test(url.pathname)) context.waitUntil(suiviRecord(request,env,who.owner).catch(()=>{}));
       if (who.name && env.SUIVI_TRAFFIC) {
         if (!suiviCookieValue(request,'suivi_vu')) {
           context.waitUntil(suiviConnection(env,who.name).catch(()=>{}));
           context.waitUntil(suiviPast(request,env,who.name).catch(()=>{}));
         }
         const out=new Response(response.body,response);
+        // Reconnu par son compte : ce navigateur le reste, même après la fin de la session.
+        if (suiviOwner(request)!==who.name) out.headers.append('Set-Cookie',suiviCookie(true,who.name));
         out.headers.append('Set-Cookie','suivi_vu=1; Max-Age=1800; Domain='+SUIVI_HOST+'; Path=/; Secure; HttpOnly; SameSite=Lax');
         return out;
       }
