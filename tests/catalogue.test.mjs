@@ -32,10 +32,35 @@ test('Rapido stable version and honest status',()=>{
   assert.ok(!home.includes('https://github.com/shimon3/rapido/releases/tag/v1.2.2'));
   assert.ok(home.includes('הכלים האלה עדיין אינם זמינים לרכישה.'));
 });
-test('existing contact and service prices remain available',()=>{
-  assert.ok(home.includes('id="contact-form"'));
-  for (const amount of ['150 ₪','400 ₪','1,500 ₪','2,500 ₪']) assert.ok(home.includes(amount));
+test('contact forms and navigation remain available in both languages',()=>{
+  const fr = readFileSync(new URL('../fr/index.html', import.meta.url), 'utf8');
+  for (const page of [home,fr]) assert.ok(page.includes('id="contact-form"'));
   assert.ok(css.includes('.top nav{display:flex;gap:8px 16px'));
+});
+
+test('approved 2027 pricing, units and tier order match in both languages',()=>{
+  const fr = readFileSync(new URL('../fr/index.html', import.meta.url),'utf8');
+  const prices = page => {
+    const section = page.match(/<section id="prices">([\s\S]*?)<\/section>/)?.[1];
+    assert.ok(section, 'pricing section exists');
+    return [...section.matchAll(/<td class="price"[^>]*>([^<]+)<\/td>/g)].map(m=>m[1]);
+  };
+  assert.deepEqual(prices(home), [
+    '100 ₪','200 ₪','300 ₪','250 ₪ לשעה','250 ₪ לשעה','החל מ־350 ₪','החל מ־250 ₪',
+    'החל מ־100 ₪','החל מ־100 ₪','החל מ־300 ₪','החל מ־250 ₪','החל מ־250 ₪ לתיבה',
+    'לפי הצעת מחיר','400 ₪ לחודש','60 ₪ נוספים לחודש','400 ₪ לחודש','550 ₪ לחודש',
+    '700 ₪ לחודש','120 ₪ נוספים לחודש','לפי הצעת מחיר','החל מ־1,500 ₪',
+    'החל מ־2,500 ₪','לפי הצעת מחיר','לפי הצעת מחיר','לפי הצעת מחיר'
+  ]);
+  assert.deepEqual(prices(fr), [
+    '100 ₪','200 ₪','300 ₪','250 ₪/h','250 ₪/h','Dès 350 ₪','Dès 250 ₪',
+    'Dès 100 ₪','Dès 100 ₪','Dès 300 ₪','Dès 250 ₪','Dès 250 ₪/boîte',
+    'Sur devis','400 ₪/mois','+60 ₪/mois','400 ₪/mois','550 ₪/mois','700 ₪/mois',
+    '+120 ₪/mois','Sur devis','Dès 1 500 ₪','Dès 2 500 ₪','Sur devis','Sur devis','Sur devis'
+  ]);
+  assert.ok(home.includes('מ־6 עד 30') && fr.includes('6 à 30'));
+  assert.ok(home.includes('1,300 ₪ לחודש') && fr.includes('1 300 ₪/mois'));
+  assert.ok(!home.includes('data-k="prices.'), 'old CMS keys do not override the new pricing');
 });
 
 test('Leonid Studio is presented as a solution in preparation without an unverified sales or demo URL',()=>{
