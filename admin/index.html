@@ -36,6 +36,24 @@
   .btn.dark{background:var(--ink);color:#fff}
   .err{background:#fbe9e9;border:1px solid var(--warn);color:var(--warn);padding:12px 14px;border-radius:4px;margin-bottom:20px}
   .hint{color:var(--muted);font-size:14px}
+  .layout{display:grid;grid-template-columns:180px minmax(0,1fr);gap:32px;align-items:start}
+  .tabs{position:sticky;top:calc(var(--bar-h,54px) + 90px);flex-direction:column;gap:2px;margin:0}
+  .tabs button{border:0;border-right:3px solid var(--line);border-radius:0;text-align:right;font-size:16px;color:var(--muted);transition:color .15s,border-color .15s}
+  .tabs button:hover{color:var(--ink)}
+  .tabs button[aria-current]{color:var(--ink);font-weight:700;border-color:var(--ink)}
+  section{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:22px 24px;margin-bottom:18px;animation:rise .28s ease-out}
+  textarea{background:#fff;field-sizing:content;transition:border-color .15s}
+  textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
+  .field:last-child{margin-bottom:0}
+  .field.changed textarea{border-right:4px solid var(--accent)}
+  .btn,.tools .save{transition:background .15s,opacity .15s}
+  .btn.dark:hover,.tools .save:not(:disabled):hover{background:var(--accent)}
+  @media(max-width:760px){
+    .layout{display:block}
+    .tabs{position:static;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;margin-bottom:14px}
+    .tabs button{border-right:0;border-bottom:3px solid var(--line);white-space:nowrap;flex:none}
+    section{padding:18px 16px;scroll-margin-top:180px}
+  }
 </style>
 </head>
 <body>
@@ -52,7 +70,7 @@
     <button class="save" id="save" disabled>שמירה</button>
   </div>
   <div id="err" class="err" hidden></div>
-  <div class="tabs" id="tabs"></div>
+  <div class="layout"><nav class="tabs" id="tabs" aria-label="חלקי האתר"></nav><div>
 
   <section id="sec-photo" data-sec="תמונה">
     <h2>תמונה</h2>
@@ -76,6 +94,7 @@
     <button class="btn" id="tg-unlink" hidden>ניתוק</button>
   </section>
   <div id="fields"></div>
+  </div></div>
 </main>
 
 <script>
@@ -94,6 +113,18 @@
   var status = function(t){ $('#status').textContent = t || ''; };
   var showErr = function(t){ var e=$('#err'); e.textContent=t; e.hidden=!t; };
   var original = {}, custom = {}, inputs = {};
+
+  // Marks the section being read in the side list.
+  function follow(){
+    var line = document.querySelector('.tools').getBoundingClientRect().bottom + 60, now = null;
+    var list = document.querySelectorAll('section[data-sec]');
+    list.forEach(function(x){ if (!now || x.getBoundingClientRect().top <= line) now = x; });
+    if (list.length && innerHeight + scrollY >= document.documentElement.scrollHeight - 4) now = list[list.length-1];
+    document.querySelectorAll('#tabs button').forEach(function(b){
+      if (now && b.textContent === now.getAttribute('data-sec')) b.setAttribute('aria-current','true'); else b.removeAttribute('aria-current');
+    });
+  }
+  window.addEventListener('scroll', follow, {passive:true});
 
   function dirty(){
     var n = 0;
@@ -168,7 +199,7 @@
       inputs = {}; original = {};
       $('#tabs').innerHTML = '';
       build(new DOMParser().parseFromString(res[1], 'text/html'));
-      dirty();
+      dirty(); follow();
       loadPhoto();
     }).catch(function(e){ if (e.message !== 'session') showErr('שגיאה בטעינה.'); });
   }

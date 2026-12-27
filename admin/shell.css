@@ -1,5 +1,5 @@
 /* Shared look and top bar for every admin page (/gestion/ and /admin/). */
-:root{--paper:#f4f1ea;--paper-2:#ebe6db;--card:#fbfaf6;--ink:#1d1c1a;--muted:#5d5a54;--line:#d3ccbd;--accent:#1f4a7a;--warn:#a4262c}
+:root{--paper:#f4f1ea;--paper-2:#ebe6db;--card:#fbfaf6;--ink:#1d1c1a;--muted:#5d5a54;--line:#d3ccbd;--accent:#1f4a7a;--warn:#a4262c;--ochre:#8a5a12}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.55 "Assistant",system-ui,sans-serif}
@@ -21,4 +21,13 @@ main{max-width:1100px;margin:0 auto;padding:24px 20px 80px}
   .bar nav{order:3;width:100%;margin:0;gap:0}
   .bar nav a,.bar nav button{flex:1;padding:11px 4px;text-align:center;font-size:15px}
   main{padding:18px 14px 70px}
+}
+/* Movement: the bar stays still while the page under it changes. */
+@view-transition{navigation:auto}
+.bar{view-transition-name:admin-bar}
+.bar a,.bar button{transition:color .15s,border-color .15s}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+@media(prefers-reduced-motion:reduce){
+  @view-transition{navigation:none}
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
