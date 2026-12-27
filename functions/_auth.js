@@ -145,13 +145,13 @@ function page(title, body, status = 200, cookie) {
   if (cookie) headers.append('set-cookie', cookie);
   return new Response(`<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${esc(title)}</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f4f1ea;color:#1d1c1a;font:17px/1.5 system-ui,sans-serif}
-main{width:min(340px,90vw)}h1{font-size:22px;margin:0 0 16px}form{display:grid;gap:12px}label{display:grid;gap:6px}
-input,button{font:inherit;padding:11px 12px;border:1px solid #1d1c1a;border-radius:4px;width:100%;box-sizing:border-box}
-input.code{letter-spacing:.3em;text-align:center;font-size:22px}button{background:#1d1c1a;color:#fff;font-weight:700;cursor:pointer}
-.e{color:#a4262c;margin:0}.h{color:#5d5a54;font-size:14px;margin:0}.qr{background:#fff;padding:10px;border:1px solid #d3ccbd;width:max-content;margin:6px auto}
-.qr img{display:block;width:200px;height:200px}code{direction:ltr;display:block;text-align:center;font-size:13px;word-break:break-all;background:#ebe6db;padding:6px;border-radius:4px}</style>
-</head><body><main><h1>${esc(title)}</h1>${body}</main></body></html>`, {status, headers});
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f4f6fa;color:#101c38;font:17px/1.5 system-ui,sans-serif}
+main{width:min(340px,90vw)}.logo{display:block;width:92px;margin:0 0 18px}h1{font-size:22px;margin:0 0 16px}form{display:grid;gap:12px}label{display:grid;gap:6px}
+input,button{font:inherit;padding:11px 12px;border:1px solid #b9c5d8;border-radius:4px;width:100%;box-sizing:border-box}
+input.code{letter-spacing:.3em;text-align:center;font-size:22px}button{background:#0b5fe8;border-color:#0b5fe8;color:#fff;font-weight:700;cursor:pointer}
+.e{color:#a4262c;margin:0}.h{color:#42536c;font-size:14px;margin:0}.qr{background:#fff;padding:10px;border:1px solid #d5dce7;width:max-content;margin:6px auto}
+.qr img{display:block;width:200px;height:200px}code{direction:ltr;display:block;text-align:center;font-size:13px;word-break:break-all;background:#e9eef6;padding:6px;border-radius:4px}</style>
+</head><body><main><svg class="logo" viewBox="280 194 636 414" aria-hidden="true"><path fill="#101c38" d="M628 204H425a119 119 0 0 0-5 238h147l3 11-31 43q-13 18-38 18H349l-59 84h200q38 0 60-31l62-83-2-104q-24-24-55-24H430a33.500 33.500 0 0 1 0-67h143z"/><path fill="#0062ff" d="M653 204h67a196.500 196.500 0 0 1 0 393H550l82-111 28-18v50h52a114.500 114.500 0 0 0 0-229H597z"/><circle cx="621" cy="432" r="42.500" fill="#fff" stroke="#101c38" stroke-width="23"/></svg><h1>${esc(title)}</h1>${body}</main></body></html>`, {status, headers});
 }
 
 const loginForm = (error, email = '') => page('כניסה לניהול', `<form method="post">
