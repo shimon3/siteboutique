@@ -7,15 +7,15 @@
 <title>תוכן האתר | Shmuel Digital</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@700&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/admin/shell.css">
 <link rel="manifest" href="/gestion/manifest.webmanifest" crossorigin="use-credentials">
-<meta name="theme-color" content="#1d1c1a">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/images/app-192.png">
 <style>
   .tools{position:sticky;top:var(--bar-h,54px);z-index:4;background:var(--paper);display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:12px 0;margin-bottom:12px;border-bottom:1px solid var(--line)}
   .tools h1{font-size:26px;margin-left:auto}
-  .tools .save{font:inherit;font-weight:700;background:var(--ink);color:#fff;border:0;border-radius:4px;padding:9px 20px;cursor:pointer}
+  .tools .save{font:inherit;font-weight:700;background:var(--accent);color:#fff;border:0;border-radius:4px;padding:9px 20px;cursor:pointer}
   .tools .save:disabled{opacity:.4;cursor:default}
   .status{font-size:15px;color:var(--muted)}
   section{scroll-margin-top:130px}
@@ -29,30 +29,31 @@
   .field .tag{font-family:ui-monospace,monospace;font-size:12px}
   .field.changed textarea{border-color:var(--accent);background:#fff}
   .field.custom label::after{content:"שונה";color:var(--accent);font-weight:700}
-  textarea{width:100%;font:inherit;color:var(--ink);background:#fbfaf6;border:1px solid var(--line);border-radius:4px;padding:9px 11px;resize:vertical;min-height:44px}
-  textarea.big{font-family:"Frank Ruhl Libre",serif;font-size:20px;font-weight:700}
+  textarea{width:100%;font:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:4px;padding:9px 11px;resize:vertical;min-height:44px}
+  textarea.big{font-size:20px;font-weight:700}
   .reset{font:inherit;font-size:13px;color:var(--warn);background:none;border:0;cursor:pointer;padding:0;text-decoration:underline}
   .photo{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap}
   .photo .frame{width:180px;aspect-ratio:4/5;border:1px solid var(--line);background:var(--paper-2);display:grid;place-items:center;color:var(--muted);font-size:14px;overflow:hidden}
   .photo img{width:100%;height:100%;object-fit:cover}
   .btn{font:inherit;font-weight:700;padding:9px 16px;border:2px solid var(--ink);border-radius:4px;background:transparent;cursor:pointer}
-  .btn.dark{background:var(--ink);color:#fff}
+  .btn.dark{background:var(--accent);border-color:var(--accent);color:#fff}
   .err{background:#fbe9e9;border:1px solid var(--warn);color:var(--warn);padding:12px 14px;border-radius:4px;margin-bottom:20px}
   .hint{color:var(--muted);font-size:14px}
   .layout{display:grid;grid-template-columns:180px minmax(0,1fr);gap:32px;align-items:start}
   .tabs{position:sticky;top:calc(var(--bar-h,54px) + 90px);flex-direction:column;gap:2px;margin:0}
   .tabs button{border:0;border-right:3px solid var(--line);border-radius:0;text-align:right;font-size:16px;color:var(--muted);transition:color .15s,border-color .15s}
   .tabs button:hover{color:var(--ink)}
-  .tabs button[aria-current]{color:var(--ink);font-weight:700;border-color:var(--ink)}
+  .tabs button[aria-current]{color:var(--ink);font-weight:700;border-color:var(--accent)}
   section{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:22px 24px;margin-bottom:18px;animation:rise .28s ease-out}
   textarea{background:#fff;field-sizing:content;transition:border-color .15s}
   textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
   .field:last-child{margin-bottom:0}
   .field.changed textarea{border-right:4px solid var(--accent)}
   .btn,.tools .save{transition:background .15s,opacity .15s}
-  .btn.dark:hover,.tools .save:not(:disabled):hover{background:var(--accent)}
+  .btn.dark:hover,.tools .save:not(:disabled):hover{background:var(--ink)}
   @media(max-width:760px){
     .layout{display:block}
+    .tools{flex-wrap:nowrap;gap:10px}.tools h1{font-size:22px;white-space:nowrap}.status{font-size:13px;line-height:1.3}
     .tabs{position:static;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;margin-bottom:14px}
     .tabs button{border-right:0;border-bottom:3px solid var(--line);white-space:nowrap;flex:none}
     section{padding:18px 16px;scroll-margin-top:180px}
@@ -61,7 +62,7 @@
 </head>
 <body>
 <header class="bar"><div class="in">
-  <strong>Shmuel Digital</strong>
+  <strong class="brand" dir="ltr"><img src="/images/logo-sd.svg" alt="" width="46" height="30"><span>Shmuel<b>Digital</b></span></strong>
   <nav aria-label="ניווט"><a href="/gestion/">לקוחות</a><a href="/gestion/#orders">הזמנות</a><a href="/gestion/#appointments">פגישות</a><a href="/admin/" class="selected" aria-current="page">תוכן האתר</a></nav>
   <div class="side"><button type="button" id="install" hidden>התקנה</button><a href="/" target="_blank" rel="noopener">לאתר</a><button type="button" id="logout">יציאה</button></div>
 </div></header>

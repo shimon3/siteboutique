@@ -1,14 +1,14 @@
 {
   "id": "/gestion/",
-  "name": "Shmuel Digital – ניהול",
+  "name": "ShmuelDigital – ניהול",
   "short_name": "ניהול",
   "lang": "he",
   "dir": "rtl",
   "start_url": "/gestion/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#f4f1ea",
-  "theme_color": "#1d1c1a",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
   "icons": [
     {"src": "/images/app-192.png", "sizes": "192x192", "type": "image/png"},
     {"src": "/images/app-512.png", "sizes": "512x512", "type": "image/png"},
