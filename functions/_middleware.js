@@ -208,7 +208,9 @@ export async function onRequest(context) {
     const page=publicHost && request.method==='GET' &&
       (request.headers.get('Accept')||'').includes('text/html') && ua.length>20 && !SUIVI_BOTS.test(ua) &&
       !request.headers.get('sec-purpose') && !request.headers.get('purpose') &&
-      (!request.headers.get('sec-fetch-dest') || request.headers.get('sec-fetch-dest')==='document');
+      (!request.headers.get('sec-fetch-dest') || request.headers.get('sec-fetch-dest')==='document' ||
+        // The installed admin app loads its pages through a service worker, which sends "empty".
+        underPrefix(url.pathname, [...HIDDEN, ...CRM_RESERVED]));
     const full=response.status===200 && (response.headers.get('Content-Type')||'').includes('text/html');
     if (page && (full || response.status===304)) {
       const who=await suiviWho(request,env);

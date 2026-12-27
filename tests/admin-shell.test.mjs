@@ -12,3 +12,11 @@ test('both admin pages share the same stylesheet, menu and logout',()=>{
  }
  assert.ok(pages[1].includes('href="/admin/"'));
 });
+test('the admin installs as an app without revealing itself or storing data',()=>{
+ for(const html of pages)assert.match(html,/rel="manifest" href="\/gestion\/manifest\.webmanifest" crossorigin="use-credentials"/);
+ const m=JSON.parse(read('gestion/manifest.webmanifest'));
+ assert.equal(m.start_url,'/gestion/');assert.equal(m.display,'standalone');
+ for(const i of m.icons)assert.ok(readFileSync(new URL('..'+i.src,import.meta.url)).length>500);
+ assert.doesNotMatch(read('gestion/sw.js'),/caches\.|indexedDB/);
+ for(const p of ['index.html','fr/index.html'])assert.doesNotMatch(read(p),/webmanifest|\/gestion/);
+});

@@ -7,13 +7,16 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@700&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/admin/shell.css">
+<link rel="manifest" href="/gestion/manifest.webmanifest" crossorigin="use-credentials">
+<meta name="theme-color" content="#1d1c1a">
+<link rel="icon" href="/images/app-192.png">
 <link rel="stylesheet" href="/gestion/style.css">
 </head>
 <body>
 <header class="bar"><div class="in">
  <strong>Shmuel Digital</strong>
  <nav aria-label="ניווט"><button type="button" class="selected" data-tab="clients" aria-pressed="true">לקוחות</button><button type="button" data-tab="orders" aria-pressed="false">הזמנות</button><button type="button" data-tab="appointments" aria-pressed="false">פגישות</button><a href="/admin/">תוכן האתר</a></nav>
- <div class="side"><a href="/" target="_blank" rel="noopener">לאתר</a><button type="button" id="logout">יציאה</button></div>
+ <div class="side"><button type="button" id="install" hidden>התקנה</button><a href="/" target="_blank" rel="noopener">לאתר</a><button type="button" id="logout">יציאה</button></div>
 </div></header>
 <main>
  <section class="summary" aria-label="סיכום">
@@ -46,4 +49,5 @@
  <dialog id="editor"><form id="editor-form"><h2 id="editor-title"></h2><div id="editor-fields"></div><p id="editor-error" class="editor-error" role="alert"></p><div class="actions"><button type="button" id="cancel">ביטול</button><button class="primary" type="submit">שמירה</button></div></form></dialog>
 </main>
 <script type="module" src="/gestion/app.js"></script>
+<script src="/admin/install.js"></script>
 </body></html>

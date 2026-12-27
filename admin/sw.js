@@ -1,0 +1,1 @@
+importScripts('/gestion/sw.js');
