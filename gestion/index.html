@@ -3,13 +3,19 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>ניהול לקוחות | Shmuel Digital</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@700&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/admin/shell.css">
 <link rel="stylesheet" href="/gestion/style.css">
 </head>
 <body>
-<header class="top"><div><strong>Shmuel Digital</strong><span>ניהול לקוחות, הזמנות ופגישות</span></div><span class="private">אזור ניהול פרטי</span></header>
+<header class="bar"><div class="in">
+ <strong>Shmuel Digital</strong>
+ <nav aria-label="ניווט"><button type="button" class="selected" data-tab="clients" aria-pressed="true">לקוחות</button><button type="button" data-tab="orders" aria-pressed="false">הזמנות</button><button type="button" data-tab="appointments" aria-pressed="false">פגישות</button><a href="/admin/">תוכן האתר</a></nav>
+ <div class="side"><a href="/" target="_blank" rel="noopener">לאתר</a><button type="button" id="logout">יציאה</button></div>
+</div></header>
 <main>
- <section class="intro"><h1>מרכז ניהול</h1><p>לקוחות, הזמנות ופגישות במקום אחד.</p></section>
- <nav class="tabs" aria-label="ניווט"><button class="selected" data-tab="clients" aria-pressed="true">לקוחות</button><button data-tab="orders" aria-pressed="false">הזמנות</button><button data-tab="appointments" aria-pressed="false">פגישות</button></nav>
  <div id="notice" class="notice" role="status" aria-live="polite">טוען נתונים…</div>
  <section id="clients-panel" aria-labelledby="clients-title">
   <div class="heading"><h2 id="clients-title">לקוחות</h2><button id="new-client" class="primary">+ לקוח חדש</button></div>

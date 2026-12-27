@@ -186,7 +186,7 @@ function openEditor(entity,record){
  $('editor').showModal();
 }
 document.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener('click',()=>{
- state.tab=button.dataset.tab;
+ state.tab=button.dataset.tab;history.replaceState(null,'','#'+state.tab);
  for(const b of document.querySelectorAll('[data-tab]')){const selected=b===button;b.classList.toggle('selected',selected);b.setAttribute('aria-pressed',String(selected));}
  $('clients-panel').hidden=state.tab!=='clients';$('orders-panel').hidden=state.tab!=='orders';$('appointments-panel').hidden=state.tab!=='appointments';
  if(state.tab==='appointments')void refreshAppointments();
@@ -205,4 +205,7 @@ $('editor-form').addEventListener('submit',async event=>{
  catch(e){$('editor-error').textContent=e.message;}
  finally{submit.disabled=false;}
 });
+$('logout').addEventListener('click',()=>{fetch('/api/admin/logout',{method:'POST',credentials:'same-origin',headers:{'x-admin':'1'}}).finally(()=>{location.href='/';});});
+// The content page links straight to a tab: /gestion/#orders
+[...document.querySelectorAll('[data-tab]')].find(b=>'#'+b.dataset.tab===location.hash)?.click();
 refresh();
