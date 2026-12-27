@@ -1,0 +1,33 @@
+/* Shared look and top bar for every admin page (/gestion/ and /admin/). */
+:root{--paper:#f4f1ea;--paper-2:#ebe6db;--card:#fbfaf6;--ink:#1d1c1a;--muted:#5d5a54;--line:#d3ccbd;--accent:#1f4a7a;--warn:#a4262c;--ochre:#8a5a12}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.55 "Assistant",system-ui,sans-serif}
+h1,h2{font-family:"Frank Ruhl Libre",serif;margin:0}
+main{max-width:1100px;margin:0 auto;padding:24px 20px 80px}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:#f4f1ea}
+.bar .in{max-width:1100px;margin:0 auto;padding:0 20px;display:flex;gap:0 24px;align-items:center;flex-wrap:wrap}
+.bar strong{font-size:18px;white-space:nowrap}
+.bar nav{display:flex;gap:4px;margin-left:auto}
+.bar a,.bar button{font:inherit;font-size:16px;color:#d8d3c8;background:none;border:0;cursor:pointer;text-decoration:none;padding:13px 10px;white-space:nowrap}
+.bar a:hover,.bar button:hover{color:#fff}
+.bar nav a,.bar nav button{border-bottom:3px solid transparent}
+.bar nav .selected{color:#fff;font-weight:700;border-bottom-color:#f4f1ea}
+.bar .side{display:flex}
+.bar .side a,.bar .side button{font-size:15px}
+.bar :focus-visible{outline:3px solid #9dbfe6;outline-offset:-3px}
+@media(max-width:760px){
+  .bar .in{padding:0 12px;justify-content:space-between}
+  .bar nav{order:3;width:100%;margin:0;gap:0}
+  .bar nav a,.bar nav button{flex:1;padding:11px 4px;text-align:center;font-size:15px}
+  main{padding:18px 14px 70px}
+}
+/* Movement: the bar stays still while the page under it changes. */
+@view-transition{navigation:auto}
+.bar{view-transition-name:admin-bar}
+.bar a,.bar button{transition:color .15s,border-color .15s}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+@media(prefers-reduced-motion:reduce){
+  @view-transition{navigation:none}
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}

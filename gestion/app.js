@@ -1,14 +1,30 @@
 // CRM workspace. The server-side middleware MUST authorize all requests.
 // Customer data remains in memory for the current view; no browser persistence or embedded secrets.
 const $=id=>document.getElementById(id);
-const state={clients:[],orders:[],appointments:[],cancelled:[],tab:'clients'};
+const state={clients:[],orders:[],appointments:[],cancelled:[],tab:'clients',filter:''};
 const statuses={lead:'מתעניין',active:'פעיל',archived:'בארכיון',draft:'טיוטה',quoted:'הצעת מחיר',approved:'אושר',in_progress:'בטיפול',delivered:'נמסר',cancelled:'בוטל'};
 const orderStatuses=['draft','quoted','approved','in_progress','delivered','cancelled'];
-function notice(message,error=false){$('notice').textContent=message;$('notice').classList.toggle('error',error);}
-function cell(tr,value){const td=document.createElement('td');td.textContent=value??'—';tr.append(td);return td;}
+function notice(message,error=false){$('notice').textContent=message;$('notice').classList.toggle('error',error);$('notice').classList.toggle('done',!error&&message==='הנתונים מעודכנים');}
+function cell(tr,value){const td=document.createElement('td');td.textContent=value??'—';if(value==null||value==='')td.className='empty';tr.append(td);return td;}
 const money=agorot=>new Intl.NumberFormat('he-IL',{style:'currency',currency:'ILS',trailingZeroDisplay:'stripIfInteger'}).format(agorot/100);
 function detail(td,value){if(!value)return;const line=document.createElement('p');line.className='detail';line.dir='auto';line.textContent=value;td.append(line);}
 function rowButton(td,label,name,open){const button=document.createElement('button');button.type='button';button.className='status-edit';button.textContent=label;button.setAttribute('aria-label',label+': '+name);button.addEventListener('click',open);td.append(button);}
+function heading(td){const b=document.createElement('strong');b.className='name';b.textContent=td.textContent;td.replaceChildren(b);}
+function avatar(td,name){const a=document.createElement('span');a.className='avatar tone'+[...name].reduce((n,ch)=>n+ch.codePointAt(0),0)%4;a.setAttribute('aria-hidden','true');a.textContent=[...name.trim()][0]??'';td.classList.add('person');td.prepend(a);}
+function chip(td,status){const c=document.createElement('span');c.className='chip '+status;c.textContent=td.textContent;td.replaceChildren(c);}
+// Where the order stands, from draft to delivered.
+function progress(td,status){const at=orderStatuses.indexOf(status);if(status==='cancelled')return;const bar=document.createElement('div');bar.className='steps';bar.setAttribute('aria-hidden','true');for(let i=0;i<5;i++){const step=document.createElement('i');if(i<=at)step.className='on';bar.append(step);}td.append(bar);}
+const isOpen=o=>!['delivered','cancelled'].includes(o.status);
+// Work the client agreed to and has not paid for yet; drafts and quotes are not owed.
+const isUnpaid=o=>!o.paid&&o.amount_agorot>0&&['approved','in_progress','delivered'].includes(o.status);
+function renderSummary(ok){
+ const values={active:state.clients.filter(c=>c.status==='active').length,lead:state.clients.filter(c=>c.status==='lead').length,open:state.orders.filter(isOpen).length,unpaid:money(state.orders.filter(isUnpaid).reduce((n,o)=>n+o.amount_agorot,0))};
+ for(const [key,value] of Object.entries(values))$('sum-'+key).textContent=ok?value:'–';
+}
+function setFilter(filter){
+ state.filter=filter;for(const b of document.querySelectorAll('[data-filter]'))b.setAttribute('aria-pressed',String(b.dataset.filter===filter));
+ renderClients();renderOrders();
+}
 // International digits for wa.me, or '' when the country can't be told from the number.
 function whatsappNumber(phone){
  const raw=(phone??'').trim().replace(/\(0\)/g,''),digits=raw.replace(/\D/g,'');
@@ -27,15 +43,16 @@ function whatsappLink(td,c){
 }
 function renderClients(){
  const q=$('client-search').value.trim().toLocaleLowerCase();
- const rows=state.clients.filter(c=>[c.display_name,c.company,c.email].some(v=>(v??'').toLocaleLowerCase().includes(q)));
+ const rows=state.clients.filter(c=>[c.display_name,c.company,c.email].some(v=>(v??'').toLocaleLowerCase().includes(q))&&(!['active','lead'].includes(state.filter)||c.status===state.filter));
  const body=$('clients-body');body.replaceChildren();
- for(const c of rows){const tr=document.createElement('tr');const name=cell(tr,c.display_name);detail(name,c.notes);rowButton(name,'עריכה',c.display_name,()=>openEditor('clients',c));whatsappLink(name,c);for(const v of [c.company,c.email,c.phone,statuses[c.status]??c.status])cell(tr,v);body.append(tr);}
+ for(const c of rows){const tr=document.createElement('tr');const name=cell(tr,c.display_name);heading(name);avatar(name,c.display_name);detail(name,c.notes);rowButton(name,'עריכה',c.display_name,()=>openEditor('clients',c));whatsappLink(name,c);for(const v of [c.company,c.email,c.phone])cell(tr,v);chip(cell(tr,statuses[c.status]??c.status),c.status);body.append(tr);}
  if(!rows.length){const tr=document.createElement('tr');const td=document.createElement('td');td.colSpan=5;td.textContent='אין לקוחות להצגה';tr.append(td);body.append(tr);}
 }
 function renderOrders(){
  const body=$('orders-body');body.replaceChildren();
- for(const o of state.orders){const tr=document.createElement('tr');const title=cell(tr,o.title);detail(title,o.description);rowButton(title,'עריכה',o.title,()=>openEditor('orders',o));const edit=document.createElement('button');edit.type='button';edit.className='status-edit';edit.textContent='שינוי סטטוס';edit.setAttribute('aria-label',edit.textContent+': '+o.title);edit.addEventListener('click',()=>openStatusEditor(o));title.append(edit);if(!o.receipt_number&&o.status!=='cancelled'&&o.amount_agorot>0)rowButton(title,'הפקת קבלה',o.title,()=>openReceipt(o));cell(tr,o.client_name);const amount=cell(tr,'');amount.className='amount';const sum=document.createElement('span');sum.textContent=money(o.amount_agorot);amount.append(sum);if(o.paid||o.status!=='cancelled')detail(amount,o.paid?'שולם'+(o.receipt_number?'\nקבלה '+o.receipt_number:''):'לא שולם');cell(tr,statuses[o.status]??o.status);body.append(tr);}
- if(!state.orders.length){const tr=document.createElement('tr');const td=document.createElement('td');td.colSpan=4;td.textContent='אין הזמנות להצגה';tr.append(td);body.append(tr);}
+ const rows=state.orders.filter(o=>state.filter==='open'?isOpen(o):state.filter==='unpaid'?isUnpaid(o):true);
+ for(const o of rows){const tr=document.createElement('tr');const title=cell(tr,o.title);heading(title);detail(title,o.description);rowButton(title,'עריכה',o.title,()=>openEditor('orders',o));const edit=document.createElement('button');edit.type='button';edit.className='status-edit';edit.textContent='שינוי סטטוס';edit.setAttribute('aria-label',edit.textContent+': '+o.title);edit.addEventListener('click',()=>openStatusEditor(o));title.append(edit);if(!o.receipt_number&&o.status!=='cancelled'&&o.amount_agorot>0)rowButton(title,'הפקת קבלה',o.title,()=>openReceipt(o));cell(tr,o.client_name);const amount=cell(tr,'');amount.className='amount';const sum=document.createElement('span');sum.textContent=money(o.amount_agorot);amount.append(sum);if(o.paid||o.status!=='cancelled')detail(amount,o.paid?'שולם'+(o.receipt_number?'\nקבלה '+o.receipt_number:''):'לא שולם');const status=cell(tr,statuses[o.status]??o.status);chip(status,o.status);progress(status,o.status);body.append(tr);}
+ if(!rows.length){const tr=document.createElement('tr');const td=document.createElement('td');td.colSpan=4;td.textContent='אין הזמנות להצגה';tr.append(td);body.append(tr);}
 }
 // The receipt itself is issued by the owner in Kabla; this only prepares the details and records the number.
 function copyRow(label,value){
@@ -66,7 +83,7 @@ function renderAppointments(){
  ]){
   const body=$(target);body.replaceChildren();
   for(const a of rows){
-   const tr=document.createElement('tr'),client=cell(tr,a.client_name);
+   const tr=document.createElement('tr'),client=cell(tr,a.client_name);heading(client);avatar(client,a.client_name);
    if(isHistory){
     const badge=document.createElement('span');badge.className='appointment-cancelled';badge.textContent='בוטלה';client.append(badge);
    }else{
@@ -105,8 +122,8 @@ async function all(entity){
  return items;
 }
 async function refresh(){
- try{notice('טוען נתונים…');const [clients,orders]=await Promise.all([all('clients'),all('orders')]);state.clients=clients;state.orders=orders;renderClients();renderOrders();notice('הנתונים מעודכנים');}
- catch(e){state.clients=[];state.orders=[];renderClients();renderOrders();notice(e.message,true);}
+ try{notice('טוען נתונים…');const [clients,orders]=await Promise.all([all('clients'),all('orders')]);state.clients=clients;state.orders=orders;renderClients();renderOrders();renderSummary(true);notice('הנתונים מעודכנים');}
+ catch(e){state.clients=[];state.orders=[];renderClients();renderOrders();renderSummary(false);notice(e.message,true);}
 }
 function field(label,name,type='text',required=false){
  const wrap=document.createElement('label');wrap.textContent=label;const input=document.createElement('input');input.name=name;input.type=type;input.required=required;input.maxLength=name==='notes'?4000:200;wrap.append(input);return wrap;
@@ -186,10 +203,14 @@ function openEditor(entity,record){
  $('editor').showModal();
 }
 document.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener('click',()=>{
- state.tab=button.dataset.tab;
+ state.tab=button.dataset.tab;history.replaceState(null,'','#'+state.tab);setFilter('');
  for(const b of document.querySelectorAll('[data-tab]')){const selected=b===button;b.classList.toggle('selected',selected);b.setAttribute('aria-pressed',String(selected));}
  $('clients-panel').hidden=state.tab!=='clients';$('orders-panel').hidden=state.tab!=='orders';$('appointments-panel').hidden=state.tab!=='appointments';
  if(state.tab==='appointments')void refreshAppointments();
+}));
+document.querySelectorAll('[data-filter]').forEach(button=>button.addEventListener('click',()=>{
+ const filter=state.filter===button.dataset.filter?'':button.dataset.filter;
+ document.querySelector('[data-tab='+button.dataset.of+']').click();setFilter(filter);
 }));
 $('client-search').addEventListener('input',renderClients);
 $('new-client').addEventListener('click',()=>openEditor('clients'));
@@ -205,4 +226,7 @@ $('editor-form').addEventListener('submit',async event=>{
  catch(e){$('editor-error').textContent=e.message;}
  finally{submit.disabled=false;}
 });
+$('logout').addEventListener('click',()=>{fetch('/api/admin/logout',{method:'POST',credentials:'same-origin',headers:{'x-admin':'1'}}).finally(()=>{location.href='/';});});
+// The content page links straight to a tab: /gestion/#orders
+[...document.querySelectorAll('[data-tab]')].find(b=>'#'+b.dataset.tab===location.hash)?.click();
 refresh();
